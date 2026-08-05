@@ -4,18 +4,20 @@ Authentication Flow E2E Tests
 Tests for the authentication flow combining UserManager and the auth module.
 SQLite is created in a tempfile; there is no dependency on external APIs.
 """
+
 import os
 import tempfile
+
 import pytest
+
 from common.auth import (
-    create_access_token,
-    verify_password,
-    get_password_hash,
-    check_permission,
     ROLES,
+    check_permission,
+    create_access_token,
+    get_password_hash,
+    verify_password,
 )
 from common.user_manager import UserManager, validate_password_complexity
-
 
 # Strong passwords for testing
 STRONG_PASSWORD = "TestPass123!@#"
@@ -28,6 +30,7 @@ def user_manager(temp_dir):
     db_path = os.path.join(temp_dir, "test_users.db")
     # Patch to skip default user creation
     from unittest.mock import patch
+
     with patch.object(UserManager, "_create_default_users"):
         um = UserManager(db_path=db_path)
     return um
@@ -170,7 +173,9 @@ class TestPasswordChange:
             password=STRONG_PASSWORD,
             role="operator",
         )
-        success = user_manager.change_password("pwuser", STRONG_PASSWORD, STRONG_PASSWORD_2)
+        success = user_manager.change_password(
+            "pwuser", STRONG_PASSWORD, STRONG_PASSWORD_2
+        )
         assert success is True
 
         # Can log in with the new password
@@ -198,7 +203,9 @@ class TestPasswordChange:
             password=STRONG_PASSWORD,
             role="operator",
         )
-        success = user_manager.change_password("pwuser3", "wrong_old", STRONG_PASSWORD_2)
+        success = user_manager.change_password(
+            "pwuser3", "wrong_old", STRONG_PASSWORD_2
+        )
         assert success is False
 
 

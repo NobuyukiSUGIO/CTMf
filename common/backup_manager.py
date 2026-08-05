@@ -6,12 +6,12 @@ SQLite Database Backup Manager
 Provides timestamped copies, WAL mode configuration, and generation management
 """
 
+import glob
 import os
 import shutil
 import sqlite3
-import glob
 from datetime import datetime
-from typing import Optional, List
+from typing import List, Optional
 
 
 class BackupManager:
@@ -89,7 +89,7 @@ class BackupManager:
         backups = sorted(glob.glob(pattern), reverse=True)
 
         deleted = []
-        for old_backup in backups[self.max_generations:]:
+        for old_backup in backups[self.max_generations :]:
             try:
                 os.remove(old_backup)
                 deleted.append(old_backup)
@@ -110,12 +110,14 @@ class BackupManager:
         result = []
         for backup_path in backups:
             stat = os.stat(backup_path)
-            result.append({
-                "path": backup_path,
-                "filename": os.path.basename(backup_path),
-                "size_bytes": stat.st_size,
-                "created_at": datetime.fromtimestamp(stat.st_mtime).isoformat(),
-            })
+            result.append(
+                {
+                    "path": backup_path,
+                    "filename": os.path.basename(backup_path),
+                    "size_bytes": stat.st_size,
+                    "created_at": datetime.fromtimestamp(stat.st_mtime).isoformat(),
+                }
+            )
         return result
 
     def run_backup_cycle(self) -> dict:

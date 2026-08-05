@@ -20,11 +20,11 @@ import sys
 import tempfile
 import threading
 import time
-import pytest
 from datetime import datetime, timedelta
-from unittest.mock import patch, MagicMock, mock_open
-
 from pathlib import Path
+from unittest.mock import MagicMock, mock_open, patch
+
+import pytest
 
 PROJECT_ROOT = str(Path(__file__).resolve().parents[2])
 if PROJECT_ROOT not in sys.path:
@@ -33,10 +33,10 @@ if PROJECT_ROOT not in sys.path:
 # Already mocked in conftest.py, so direct import is possible
 import sub6_agent
 
-
 # ============================================================
 # Tests for is_cache_valid
 # ============================================================
+
 
 class TestIsCacheValid:
     """Tests for is_cache_valid(cache_file)"""
@@ -89,6 +89,7 @@ class TestIsCacheValid:
 # Tests for save_cve_to_cache
 # ============================================================
 
+
 class TestSaveCveToCache:
     """Tests for save_cve_to_cache(cve_id, cve_data)"""
 
@@ -128,7 +129,7 @@ class TestSaveCveToCache:
             "cve_id": "CVE-2024-11111",
             "cvss_score": 9.8,
             "severity": "CRITICAL",
-            "description": "Test vulnerability"
+            "description": "Test vulnerability",
         }
 
         with patch.object(sub6_agent, "CVE_CACHE_DIR", cache_dir):
@@ -169,6 +170,7 @@ class TestSaveCveToCache:
 # Tests for load_cve_from_cache
 # ============================================================
 
+
 class TestLoadCveFromCache:
     """Tests for load_cve_from_cache(cve_id)"""
 
@@ -187,7 +189,10 @@ class TestLoadCveFromCache:
 
     def test_load_from_memory_cache(self, tmp_path):
         """Preferentially retrieves from memory cache"""
-        test_data = {"cve_id": "CVE-2024-MEMTEST", "cached_at": datetime.now().isoformat()}
+        test_data = {
+            "cve_id": "CVE-2024-MEMTEST",
+            "cached_at": datetime.now().isoformat(),
+        }
 
         with sub6_agent._cve_cache_lock:
             sub6_agent._cve_memory_cache["CVE-2024-MEMTEST"] = test_data
@@ -211,7 +216,7 @@ class TestLoadCveFromCache:
             "cve_id": cve_id,
             "cvss_score": 5.0,
             "expires_at": (datetime.now() + timedelta(days=3)).isoformat(),
-            "cached_at": datetime.now().isoformat()
+            "cached_at": datetime.now().isoformat(),
         }
         cache_file = os.path.join(cache_dir, f"{cve_id}.json")
         with open(cache_file, "w", encoding="utf-8") as f:
@@ -237,7 +242,7 @@ class TestLoadCveFromCache:
         cache_data = {
             "cve_id": cve_id,
             "expires_at": (datetime.now() - timedelta(days=1)).isoformat(),
-            "cached_at": (datetime.now() - timedelta(days=8)).isoformat()
+            "cached_at": (datetime.now() - timedelta(days=8)).isoformat(),
         }
         cache_file = os.path.join(cache_dir, f"{cve_id}.json")
         with open(cache_file, "w", encoding="utf-8") as f:
@@ -262,9 +267,7 @@ class TestLoadCveFromCache:
         cache_file = os.path.join(cache_dir, f"{cve_id}.json")
         # Valid JSON so is_cache_valid returns True,
         # but causes error during json.load inside load
-        valid_wrapper = {
-            "expires_at": (datetime.now() + timedelta(days=3)).isoformat()
-        }
+        valid_wrapper = {"expires_at": (datetime.now() + timedelta(days=3)).isoformat()}
         with open(cache_file, "w", encoding="utf-8") as f:
             json.dump(valid_wrapper, f)
 
@@ -288,6 +291,7 @@ class TestLoadCveFromCache:
 # Tests for load_port_mapping
 # ============================================================
 
+
 class TestLoadPortMapping:
     """Tests for load_port_mapping()"""
 
@@ -296,7 +300,7 @@ class TestLoadPortMapping:
         mapping_data = {
             "22": {"service": "SSH", "techniques": ["T1021.004"]},
             "445": {"service": "SMB", "techniques": ["T1021.002", "T1570"]},
-            "_comment": "This should be excluded"
+            "_comment": "This should be excluded",
         }
         mapping_file = tmp_path / "port_mapping.json"
         mapping_file.write_text(json.dumps(mapping_data), encoding="utf-8")
@@ -313,7 +317,7 @@ class TestLoadPortMapping:
         mapping_data = {
             "_version": "1.0",
             "_note": "test",
-            "80": {"service": "HTTP", "techniques": ["T1071.001"]}
+            "80": {"service": "HTTP", "techniques": ["T1071.001"]},
         }
         mapping_file = tmp_path / "mapping.json"
         mapping_file.write_text(json.dumps(mapping_data), encoding="utf-8")
@@ -336,6 +340,7 @@ class TestLoadPortMapping:
 # ============================================================
 # Tests for load_attack_stix_data
 # ============================================================
+
 
 class TestLoadAttackStixData:
     """Tests for load_attack_stix_data()"""
@@ -370,9 +375,9 @@ class TestLoadAttackStixData:
                     "name": "Test Technique",
                     "external_references": [
                         {"source_name": "mitre-attack", "external_id": "T1234"}
-                    ]
+                    ],
                 }
-            ]
+            ],
         }
         stix_file = tmp_path / "enterprise-attack.json"
         stix_file.write_text(json.dumps(stix_data), encoding="utf-8")
@@ -389,14 +394,13 @@ class TestLoadAttackStixData:
 # Tests for query_mitre_attack_by_port_impl
 # ============================================================
 
+
 class TestQueryMitreAttackByPortImpl:
     """Tests for query_mitre_attack_by_port_impl(port_number)"""
 
     def test_port_with_matching_techniques(self):
         """When both mapping and STIX data match"""
-        mapping_data = {
-            "445": {"service": "SMB", "techniques": ["T1021.002"]}
-        }
+        mapping_data = {"445": {"service": "SMB", "techniques": ["T1021.002"]}}
         stix_data = {
             "objects": [
                 {
@@ -404,14 +408,16 @@ class TestQueryMitreAttackByPortImpl:
                     "name": "SMB/Windows Admin Shares",
                     "external_references": [
                         {"source_name": "mitre-attack", "external_id": "T1021.002"}
-                    ]
+                    ],
                 }
             ]
         }
 
-        with patch.object(sub6_agent, "MITRE_INDEX", None), \
-             patch("sub6_agent.load_port_mapping", return_value=mapping_data), \
-             patch("sub6_agent.load_attack_stix_data", return_value=stix_data):
+        with (
+            patch.object(sub6_agent, "MITRE_INDEX", None),
+            patch("sub6_agent.load_port_mapping", return_value=mapping_data),
+            patch("sub6_agent.load_attack_stix_data", return_value=stix_data),
+        ):
             result = sub6_agent.query_mitre_attack_by_port_impl("445")
 
         assert len(result) == 1
@@ -420,14 +426,14 @@ class TestQueryMitreAttackByPortImpl:
 
     def test_port_without_mapping(self, tmp_path):
         """Returns an empty list for a port not in the mapping"""
-        mapping_data = {
-            "22": {"service": "SSH", "techniques": ["T1021.004"]}
-        }
+        mapping_data = {"22": {"service": "SSH", "techniques": ["T1021.004"]}}
         mapping_file = tmp_path / "mapping.json"
         mapping_file.write_text(json.dumps(mapping_data), encoding="utf-8")
 
-        with patch.object(sub6_agent, "PORT_MAPPING_FILE", str(mapping_file)), \
-             patch.object(sub6_agent, "MITRE_INDEX", None):
+        with (
+            patch.object(sub6_agent, "PORT_MAPPING_FILE", str(mapping_file)),
+            patch.object(sub6_agent, "MITRE_INDEX", None),
+        ):
             result = sub6_agent.query_mitre_attack_by_port_impl("99999")
 
         assert result == []
@@ -448,14 +454,14 @@ class TestQueryMitreAttackByPortImpl:
 
     def test_port_with_empty_techniques(self, tmp_path):
         """Returns an empty list when the mapping's techniques list is empty"""
-        mapping_data = {
-            "12345": {"service": "Unknown", "techniques": []}
-        }
+        mapping_data = {"12345": {"service": "Unknown", "techniques": []}}
         mapping_file = tmp_path / "mapping.json"
         mapping_file.write_text(json.dumps(mapping_data), encoding="utf-8")
 
-        with patch.object(sub6_agent, "PORT_MAPPING_FILE", str(mapping_file)), \
-             patch.object(sub6_agent, "MITRE_INDEX", None):
+        with (
+            patch.object(sub6_agent, "PORT_MAPPING_FILE", str(mapping_file)),
+            patch.object(sub6_agent, "MITRE_INDEX", None),
+        ):
             result = sub6_agent.query_mitre_attack_by_port_impl("12345")
 
         assert result == []
@@ -465,29 +471,37 @@ class TestQueryMitreAttackByPortImpl:
 # Tests for parse_cve_response
 # ============================================================
 
+
 class TestParseCveResponse:
     """Tests for parse_cve_response(cve_data, cve_id)"""
 
     def test_parse_valid_response_v31(self):
         """CVSSv3.1 score is correctly parsed"""
         cve_data = {
-            "vulnerabilities": [{
-                "cve": {
-                    "id": "CVE-2024-12345",
-                    "descriptions": [
-                        {"lang": "en", "value": "A test vulnerability in the system."}
-                    ],
-                    "metrics": {
-                        "cvssMetricV31": [{
-                            "cvssData": {
-                                "baseScore": 9.8,
-                                "baseSeverity": "CRITICAL"
+            "vulnerabilities": [
+                {
+                    "cve": {
+                        "id": "CVE-2024-12345",
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "A test vulnerability in the system.",
                             }
-                        }]
-                    },
-                    "published": "2024-01-15T00:00:00"
+                        ],
+                        "metrics": {
+                            "cvssMetricV31": [
+                                {
+                                    "cvssData": {
+                                        "baseScore": 9.8,
+                                        "baseSeverity": "CRITICAL",
+                                    }
+                                }
+                            ]
+                        },
+                        "published": "2024-01-15T00:00:00",
+                    }
                 }
-            }]
+            ]
         }
 
         result = sub6_agent.parse_cve_response(cve_data, "CVE-2024-12345")
@@ -512,23 +526,25 @@ class TestParseCveResponse:
     def test_parse_v2_fallback(self):
         """Uses v2 score when CVSSv3.1 is not available but v2 is"""
         cve_data = {
-            "vulnerabilities": [{
-                "cve": {
-                    "id": "CVE-2020-00001",
-                    "descriptions": [
-                        {"lang": "en", "value": "Old vulnerability"}
-                    ],
-                    "metrics": {
-                        "cvssMetricV2": [{
-                            "cvssData": {
-                                "baseScore": 6.5,
-                                "baseSeverity": "MEDIUM"
-                            }
-                        }]
-                    },
-                    "published": "2020-01-01T00:00:00"
+            "vulnerabilities": [
+                {
+                    "cve": {
+                        "id": "CVE-2020-00001",
+                        "descriptions": [{"lang": "en", "value": "Old vulnerability"}],
+                        "metrics": {
+                            "cvssMetricV2": [
+                                {
+                                    "cvssData": {
+                                        "baseScore": 6.5,
+                                        "baseSeverity": "MEDIUM",
+                                    }
+                                }
+                            ]
+                        },
+                        "published": "2020-01-01T00:00:00",
+                    }
                 }
-            }]
+            ]
         }
 
         result = sub6_agent.parse_cve_response(cve_data, "CVE-2020-00001")

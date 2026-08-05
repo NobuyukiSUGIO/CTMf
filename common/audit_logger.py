@@ -4,23 +4,30 @@ Audit Log Recording System
 Comprehensive audit log recording and management based on RBAC
 Supports HMAC-SHA256 signature for audit log entries
 """
-import os
-import json
-import hmac
+
 import hashlib
+import hmac
+import json
+import os
 import sqlite3
 import threading
 from datetime import datetime, timedelta
-from typing import List, Optional, Dict, Any
 from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 from common.audit_models import (
-    AuditLogEntry,
     AuditActionType,
+    AuditLogEntry,
     AuditResult,
-    create_audit_entry
+    create_audit_entry,
 )
-from common.encryption import encrypt_json, decrypt_json, encrypt_field, decrypt_field, is_encryption_available
+from common.encryption import (
+    decrypt_field,
+    decrypt_json,
+    encrypt_field,
+    encrypt_json,
+    is_encryption_available,
+)
 
 
 class AuditLogger:
@@ -37,7 +44,7 @@ class AuditLogger:
         self,
         db_path: str = "audit_logs/audit.db",
         json_log_path: str = "audit_logs/audit.json",
-        auto_cleanup_days: int = 90
+        auto_cleanup_days: int = 90,
     ):
         """Initialize
 
@@ -59,9 +66,13 @@ class AuditLogger:
         if not self._hmac_key:
             _env = os.getenv("ENVIRONMENT", "development")
             if _env == "production":
-                print("[WARNING] AUDIT_HMAC_KEY is not set in production environment. HMAC signature for audit logs is disabled.")
+                print(
+                    "[WARNING] AUDIT_HMAC_KEY is not set in production environment. HMAC signature for audit logs is disabled."
+                )
             else:
-                print("[INFO] AUDIT_HMAC_KEY not set: HMAC signature for audit logs is disabled (development environment)")
+                print(
+                    "[INFO] AUDIT_HMAC_KEY not set: HMAC signature for audit logs is disabled (development environment)"
+                )
 
         # Create directories
         os.makedirs(os.path.dirname(db_path), exist_ok=True)
@@ -96,11 +107,19 @@ class AuditLogger:
             """)
 
             # Create indexes (for search optimization)
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_timestamp ON audit_logs(timestamp)")
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_action_type ON audit_logs(action_type)")
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_username ON audit_logs(username)")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_timestamp ON audit_logs(timestamp)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_action_type ON audit_logs(action_type)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_username ON audit_logs(username)"
+            )
             conn.execute("CREATE INDEX IF NOT EXISTS idx_result ON audit_logs(result)")
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_user_role ON audit_logs(user_role)")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_user_role ON audit_logs(user_role)"
+            )
 
             conn.commit()
 
@@ -131,30 +150,33 @@ class AuditLogger:
         encrypted_ip = encrypt_field(entry.ip_address) if entry.ip_address else None
 
         with sqlite3.connect(self.db_path) as conn:
-            conn.execute("""
+            conn.execute(
+                """
                 INSERT INTO audit_logs (
                     timestamp, action_type, result, username, user_role, user_id,
                     target, target_type, details, error_message,
                     ip_address, user_agent, session_id,
                     source_agent, target_agent
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, (
-                entry.timestamp,
-                entry.action_type,
-                entry.result,
-                entry.username,
-                entry.user_role,
-                entry.user_id,
-                entry.target,
-                entry.target_type,
-                encrypted_details,
-                entry.error_message,
-                encrypted_ip,
-                entry.user_agent,
-                entry.session_id,
-                entry.source_agent,
-                entry.target_agent
-            ))
+            """,
+                (
+                    entry.timestamp,
+                    entry.action_type,
+                    entry.result,
+                    entry.username,
+                    entry.user_role,
+                    entry.user_id,
+                    entry.target,
+                    entry.target_type,
+                    encrypted_details,
+                    entry.error_message,
+                    encrypted_ip,
+                    entry.user_agent,
+                    entry.session_id,
+                    entry.source_agent,
+                    entry.target_agent,
+                ),
+            )
             conn.commit()
 
     def _compute_hmac(self, data: str) -> str:
@@ -168,7 +190,9 @@ class AuditLogger:
         """
         if not self._hmac_key:
             return ""
-        return hmac.new(self._hmac_key, data.encode("utf-8"), hashlib.sha256).hexdigest()
+        return hmac.new(
+            self._hmac_key, data.encode("utf-8"), hashlib.sha256
+        ).hexdigest()
 
     def verify_entry_integrity(self, entry_json: str, expected_hmac: str) -> bool:
         """Verify HMAC integrity of an audit log entry
@@ -192,7 +216,10 @@ class AuditLogger:
         """Append to JSON file (with HMAC signature, rotation support)"""
         # Rotation: move to .1 when file size exceeds threshold
         try:
-            if os.path.exists(self.json_log_path) and os.path.getsize(self.json_log_path) > self._JSON_MAX_SIZE:
+            if (
+                os.path.exists(self.json_log_path)
+                and os.path.getsize(self.json_log_path) > self._JSON_MAX_SIZE
+            ):
                 rotated = self.json_log_path + ".1"
                 if os.path.exists(rotated):
                     os.remove(rotated)
@@ -202,16 +229,25 @@ class AuditLogger:
 
         json_str = entry.to_json_string()
         signature = self._compute_hmac(json_str)
-        line = json_str if not signature else json.dumps({
-            "entry": json.loads(json_str),
-            "hmac_sha256": signature,
-        }, ensure_ascii=False)
+        line = (
+            json_str
+            if not signature
+            else json.dumps(
+                {
+                    "entry": json.loads(json_str),
+                    "hmac_sha256": signature,
+                },
+                ensure_ascii=False,
+            )
+        )
         with open(self.json_log_path, "a", encoding="utf-8") as f:
             f.write(line + "\n")
 
     def _cleanup_old_logs(self):
         """Automatically delete old logs"""
-        cutoff_date = (datetime.now() - timedelta(days=self.auto_cleanup_days)).isoformat()
+        cutoff_date = (
+            datetime.now() - timedelta(days=self.auto_cleanup_days)
+        ).isoformat()
 
         with sqlite3.connect(self.db_path) as conn:
             conn.execute("DELETE FROM audit_logs WHERE timestamp < ?", (cutoff_date,))
@@ -227,7 +263,7 @@ class AuditLogger:
         user_role: Optional[str] = None,
         target: Optional[str] = None,
         limit: int = 100,
-        offset: int = 0
+        offset: int = 0,
     ) -> List[Dict[str, Any]]:
         """Search audit logs
 
@@ -290,19 +326,17 @@ class AuditLogger:
             for row in rows:
                 entry = dict(row)
                 # Decrypt details and convert to JSON format
-                if entry['details']:
-                    entry['details'] = decrypt_json(entry['details'])
+                if entry["details"]:
+                    entry["details"] = decrypt_json(entry["details"])
                 # Decrypt ip_address
-                if entry.get('ip_address'):
-                    entry['ip_address'] = decrypt_field(entry['ip_address'])
+                if entry.get("ip_address"):
+                    entry["ip_address"] = decrypt_field(entry["ip_address"])
                 results.append(entry)
 
             return results
 
     def get_statistics(
-        self,
-        start_date: Optional[str] = None,
-        end_date: Optional[str] = None
+        self, start_date: Optional[str] = None, end_date: Optional[str] = None
     ) -> Dict[str, Any]:
         """Get audit log statistics (optimized with aggregation queries)
 
@@ -332,38 +366,50 @@ class AuditLogger:
             total_logs = cursor.fetchone()[0]
 
             # Count by action type
-            cursor = conn.execute(f"""
+            cursor = conn.execute(
+                f"""
                 SELECT action_type, COUNT(*) as count
                 FROM audit_logs {where_clause}
                 GROUP BY action_type
                 ORDER BY count DESC
-            """, params)
+            """,
+                params,
+            )
             action_counts = {row[0]: row[1] for row in cursor.fetchall()}
 
             # Count by user
-            cursor = conn.execute(f"""
+            cursor = conn.execute(
+                f"""
                 SELECT username, COUNT(*) as count
                 FROM audit_logs {where_clause} AND username IS NOT NULL
                 GROUP BY username
                 ORDER BY count DESC
                 LIMIT 10
-            """, params)
+            """,
+                params,
+            )
             user_counts = {row[0]: row[1] for row in cursor.fetchall()}
 
             # Count by result
-            cursor = conn.execute(f"""
+            cursor = conn.execute(
+                f"""
                 SELECT result, COUNT(*) as count
                 FROM audit_logs {where_clause}
                 GROUP BY result
-            """, params)
+            """,
+                params,
+            )
             result_counts = {row[0]: row[1] for row in cursor.fetchall()}
 
             # Count by role
-            cursor = conn.execute(f"""
+            cursor = conn.execute(
+                f"""
                 SELECT user_role, COUNT(*) as count
                 FROM audit_logs {where_clause} AND user_role IS NOT NULL
                 GROUP BY user_role
-            """, params)
+            """,
+                params,
+            )
             role_counts = {row[0]: row[1] for row in cursor.fetchall()}
 
             return {
@@ -373,7 +419,7 @@ class AuditLogger:
                 "result_counts": result_counts,
                 "role_counts": role_counts,
                 "start_date": start_date,
-                "end_date": end_date
+                "end_date": end_date,
             }
 
     def archive_old_logs(self, months_to_keep: int = 3) -> Dict[str, Any]:
@@ -402,7 +448,8 @@ class AuditLogger:
 
             # Group by month and move to archive tables
             import re as _re
-            _month_key_pattern = _re.compile(r'^[0-9]{4}_[0-9]{2}$')
+
+            _month_key_pattern = _re.compile(r"^[0-9]{4}_[0-9]{2}$")
 
             months_archived = set()
             for row in rows:
@@ -442,7 +489,7 @@ class AuditLogger:
         self,
         output_path: str,
         start_date: Optional[str] = None,
-        end_date: Optional[str] = None
+        end_date: Optional[str] = None,
     ):
         """Export audit logs in CSV format
 
@@ -471,7 +518,7 @@ _global_audit_logger: Optional[AuditLogger] = None
 def get_audit_logger(
     db_path: str = "audit_logs/audit.db",
     json_log_path: str = "audit_logs/audit.json",
-    auto_cleanup_days: int = 90
+    auto_cleanup_days: int = 90,
 ) -> AuditLogger:
     """Get global audit logger (singleton)
 
@@ -489,49 +536,79 @@ def get_audit_logger(
         _global_audit_logger = AuditLogger(
             db_path=db_path,
             json_log_path=json_log_path,
-            auto_cleanup_days=auto_cleanup_days
+            auto_cleanup_days=auto_cleanup_days,
         )
         if is_encryption_available():
-            print("[INFO] Encryption of sensitive audit log fields is enabled (AES-256-GCM)")
+            print(
+                "[INFO] Encryption of sensitive audit log fields is enabled (AES-256-GCM)"
+            )
         else:
             import os as _os
+
             if _os.getenv("ENVIRONMENT", "development") == "production":
-                print("[WARNING] AUDIT_ENCRYPTION_KEY is not set in production environment. Sensitive audit log fields will be stored in plaintext.")
+                print(
+                    "[WARNING] AUDIT_ENCRYPTION_KEY is not set in production environment. Sensitive audit log fields will be stored in plaintext."
+                )
 
     return _global_audit_logger
 
 
 # Convenience functions
 
-def log_user_login(username: str, user_role: str, success: bool, ip_address: Optional[str] = None, error_message: Optional[str] = None):
+
+def log_user_login(
+    username: str,
+    user_role: str,
+    success: bool,
+    ip_address: Optional[str] = None,
+    error_message: Optional[str] = None,
+):
     """Record user login"""
     logger = get_audit_logger()
     entry = create_audit_entry(
-        action_type=AuditActionType.USER_LOGIN if success else AuditActionType.USER_LOGIN_FAILED,
+        action_type=(
+            AuditActionType.USER_LOGIN if success else AuditActionType.USER_LOGIN_FAILED
+        ),
         result=AuditResult.SUCCESS if success else AuditResult.FAILURE,
         username=username,
         user_role=user_role if success else None,
         ip_address=ip_address,
-        error_message=error_message
+        error_message=error_message,
     )
     logger.log(entry)
 
 
-def log_permission_check(username: str, user_role: str, action: str, allowed: bool, target: Optional[str] = None):
+def log_permission_check(
+    username: str,
+    user_role: str,
+    action: str,
+    allowed: bool,
+    target: Optional[str] = None,
+):
     """Record permission check"""
     logger = get_audit_logger()
     entry = create_audit_entry(
-        action_type=AuditActionType.PERMISSION_CHECK if allowed else AuditActionType.PERMISSION_DENIED,
+        action_type=(
+            AuditActionType.PERMISSION_CHECK
+            if allowed
+            else AuditActionType.PERMISSION_DENIED
+        ),
         result=AuditResult.SUCCESS if allowed else AuditResult.DENIED,
         username=username,
         user_role=user_role,
         target=target,
-        details={"action": action}
+        details={"action": action},
     )
     logger.log(entry)
 
 
-def log_agent_communication(source_agent: str, target_agent: str, action: str, success: bool, details: Optional[Dict] = None):
+def log_agent_communication(
+    source_agent: str,
+    target_agent: str,
+    action: str,
+    success: bool,
+    details: Optional[Dict] = None,
+):
     """Record inter-agent communication"""
     logger = get_audit_logger()
     entry = create_audit_entry(
@@ -539,12 +616,14 @@ def log_agent_communication(source_agent: str, target_agent: str, action: str, s
         result=AuditResult.SUCCESS if success else AuditResult.ERROR,
         source_agent=source_agent,
         target_agent=target_agent,
-        details={"action": action, **(details or {})}
+        details={"action": action, **(details or {})},
     )
     logger.log(entry)
 
 
-def log_scan_execution(username: str, user_role: str, target_host: str, scan_type: str, success: bool):
+def log_scan_execution(
+    username: str, user_role: str, target_host: str, scan_type: str, success: bool
+):
     """Record scan execution"""
     logger = get_audit_logger()
     entry = create_audit_entry(
@@ -554,7 +633,7 @@ def log_scan_execution(username: str, user_role: str, target_host: str, scan_typ
         user_role=user_role,
         target=target_host,
         target_type="host",
-        details={"scan_type": scan_type}
+        details={"scan_type": scan_type},
     )
     logger.log(entry)
 
@@ -565,7 +644,7 @@ def log_report_access(username: str, user_role: str, report_id: str, action: str
     action_map = {
         "view": AuditActionType.REPORT_VIEW,
         "download": AuditActionType.REPORT_DOWNLOAD,
-        "delete": AuditActionType.REPORT_DELETE
+        "delete": AuditActionType.REPORT_DELETE,
     }
     entry = create_audit_entry(
         action_type=action_map.get(action, AuditActionType.REPORT_VIEW),
@@ -573,6 +652,6 @@ def log_report_access(username: str, user_role: str, report_id: str, action: str
         username=username,
         user_role=user_role,
         target=report_id,
-        target_type="report"
+        target_type="report",
     )
     logger.log(entry)

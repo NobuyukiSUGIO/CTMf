@@ -6,19 +6,22 @@ Tests for authentication and authorization features:
 - JWT token generation and verification
 - Role-Based Access Control (RBAC)
 """
-import pytest
+
 from datetime import datetime, timedelta
 from unittest.mock import MagicMock
+
+import pytest
+from jose import jwt
+
 from common.auth import (
-    get_password_hash,
-    verify_password,
-    create_access_token,
-    check_permission,
+    ALGORITHM,
     ROLES,
     SECRET_KEY,
-    ALGORITHM,
+    check_permission,
+    create_access_token,
+    get_password_hash,
+    verify_password,
 )
-from jose import jwt
 
 
 class TestPasswordHashing:
@@ -105,12 +108,14 @@ class TestJWTToken:
 
         # Decoding an expired token raises an exception
         from jose import ExpiredSignatureError
+
         with pytest.raises(ExpiredSignatureError):
             jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
 
     def test_verify_token_invalid(self):
         """Verification of an invalid token fails"""
         from jose import JWTError
+
         with pytest.raises(JWTError):
             jwt.decode("invalid.token.here", SECRET_KEY, algorithms=[ALGORITHM])
 
@@ -218,15 +223,18 @@ class TestSecurityBestPractices:
         assert verify_password(short_password, hashed) is True
 
 
-@pytest.mark.parametrize("role,permission,expected", [
-    ("admin", "manage_users", True),
-    ("admin", "scan", True),
-    ("operator", "scan", True),
-    ("operator", "manage_users", False),
-    ("viewer", "view", True),
-    ("viewer", "scan", False),
-    ("invalid_role", "view", False),
-])
+@pytest.mark.parametrize(
+    "role,permission,expected",
+    [
+        ("admin", "manage_users", True),
+        ("admin", "scan", True),
+        ("operator", "scan", True),
+        ("operator", "manage_users", False),
+        ("viewer", "view", True),
+        ("viewer", "scan", False),
+        ("invalid_role", "view", False),
+    ],
+)
 def test_permission_matrix(role, permission, expected):
     """Parameterized test for the permission matrix"""
     user = {"username": "test", "role": role}

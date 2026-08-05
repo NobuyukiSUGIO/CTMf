@@ -8,10 +8,13 @@ Tests for cache statistics functionality:
 - Response time measurement
 - Statistics persistence
 """
-import pytest
-import os
+
 import json
+import os
 import time
+
+import pytest
+
 from common.cache_stats import CacheStats, get_global_cache_stats
 
 
@@ -267,7 +270,7 @@ class TestPersistence:
                     "hit_rate": 66.67,
                     "average_response_time_ms": 30.0,
                 }
-            }
+            },
         }
         with open(stats_file, "w") as f:
             json.dump(data, f)
@@ -387,14 +390,17 @@ class TestGlobalCacheStats:
         assert stats2.hits == initial_hits + 1
 
 
-@pytest.mark.parametrize("hits,misses,expected_rate", [
-    (0, 0, 0.0),
-    (10, 0, 1.0),
-    (0, 10, 0.0),
-    (5, 5, 0.5),
-    (7, 3, 0.7),
-    (1, 9, 0.1),
-])
+@pytest.mark.parametrize(
+    "hits,misses,expected_rate",
+    [
+        (0, 0, 0.0),
+        (10, 0, 1.0),
+        (0, 10, 0.0),
+        (5, 5, 0.5),
+        (7, 3, 0.7),
+        (1, 9, 0.1),
+    ],
+)
 def test_hit_rate_matrix(hits, misses, expected_rate):
     """Parameterized test for hit rate (get_hit_rate returns 0.0 to 1.0)"""
     stats = CacheStats()

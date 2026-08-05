@@ -1,7 +1,8 @@
-import subprocess
 import asyncio
+import subprocess
 import threading
 from datetime import datetime
+
 import boto3
 from strands import Agent, tool
 from strands.models import BedrockModel
@@ -9,20 +10,33 @@ from strands.multiagent.a2a import A2AServer
 from strands_tools.a2a_client import A2AClientToolProvider
 
 import common.async_compat  # noqa: F401 — unified nest_asyncio application
-from common.audit_logger import log_agent_communication, get_audit_logger
+from common.a2a_utils import send_to_agent_sync
+from common.a2a_utils import send_to_sb3_sync as _send_to_sb3_sync
+from common.audit_logger import get_audit_logger, log_agent_communication
 from common.audit_models import AuditActionType, AuditResult, create_audit_entry
-from common.validators import validate_target, validate_ports
-from common.logging_config import log_console
-from common.constants import (
-    RISKY_PORTS_SET as RISKY_PORTS, SB3_AGENT_URL, SB8_AGENT_URL,
-    A2A_TIMEOUT,
-    BEDROCK_MODEL_ID, BEDROCK_REGION, BEDROCK_MAX_TOKENS,
-    NMAP_TIMEOUT_VULN, NMAP_TIMEOUT_SERVICE,
-)
-from common.nmap_utils import parse_nmap_greppable, parse_nmap_standard, calculate_risk_level, check_nmap_available
-from common.errors import ErrorResponse
 from common.circuit_breaker import CircuitBreaker, CircuitBreakerOpenError
-from common.a2a_utils import send_to_sb3_sync as _send_to_sb3_sync, send_to_agent_sync
+from common.constants import (
+    A2A_TIMEOUT,
+    BEDROCK_MAX_TOKENS,
+    BEDROCK_MODEL_ID,
+    BEDROCK_REGION,
+    NMAP_TIMEOUT_SERVICE,
+    NMAP_TIMEOUT_VULN,
+)
+from common.constants import RISKY_PORTS_SET as RISKY_PORTS
+from common.constants import (
+    SB3_AGENT_URL,
+    SB8_AGENT_URL,
+)
+from common.errors import ErrorResponse
+from common.logging_config import log_console
+from common.nmap_utils import (
+    calculate_risk_level,
+    check_nmap_available,
+    parse_nmap_greppable,
+    parse_nmap_standard,
+)
+from common.validators import validate_ports, validate_target
 from common.zt_middleware import zt_check, zt_log
 
 # Circuit breaker (for communication with sb3)
@@ -49,10 +63,14 @@ model = BedrockModel(
 )
 
 # For sending to sb3_agent
-sb3_provider = A2AClientToolProvider(known_agent_urls=[SB3_AGENT_URL], timeout=A2A_TIMEOUT)
+sb3_provider = A2AClientToolProvider(
+    known_agent_urls=[SB3_AGENT_URL], timeout=A2A_TIMEOUT
+)
 
 # For sending to sb8_agent
-sb8_provider = A2AClientToolProvider(known_agent_urls=[SB8_AGENT_URL], timeout=A2A_TIMEOUT)
+sb8_provider = A2AClientToolProvider(
+    known_agent_urls=[SB8_AGENT_URL], timeout=A2A_TIMEOUT
+)
 
 
 def send_to_sb3_sync(report: str) -> dict:
@@ -110,7 +128,9 @@ def run_vuln_scan(target: str = "localhost", ports: str = "22,80,443") -> dict:
 
         cmd = ["nmap", "--script", "vuln", "-p", ports, target]
         log_console("sb4_agent", "exec", f"Vulnerability scan: {' '.join(cmd)}")
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=NMAP_TIMEOUT_VULN)
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=NMAP_TIMEOUT_VULN
+        )
 
         output = result.stdout
 
@@ -122,7 +142,11 @@ def run_vuln_scan(target: str = "localhost", ports: str = "22,80,443") -> dict:
             f"Execution time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
             f"Nmap output:\n{output}"
         )
-        log_console("sb4_agent", "completed", f"Vulnerability scan completed ({len(output)} chars)")
+        log_console(
+            "sb4_agent",
+            "completed",
+            f"Vulnerability scan completed ({len(output)} chars)",
+        )
 
         # Audit log: record vulnerability scan execution
         audit_logger = get_audit_logger()
@@ -135,7 +159,7 @@ def run_vuln_scan(target: str = "localhost", ports: str = "22,80,443") -> dict:
             details={
                 "scan_type": "vulnerability_scan",
                 "ports": ports,
-            }
+            },
         )
         audit_logger.log(entry)
 
@@ -146,27 +170,52 @@ def run_vuln_scan(target: str = "localhost", ports: str = "22,80,443") -> dict:
         a2a_allowed, a2a_reason = zt_check("SA4", "A2A_COMMUNICATE", "SA3")
         if a2a_allowed:
             # Send results to sb3_agent
-            log_console("sb4_agent", "send", "Sending vulnerability scan results to sb3_agent...")
+            log_console(
+                "sb4_agent",
+                "send",
+                "Sending vulnerability scan results to sb3_agent...",
+            )
             sb3_result = send_to_sb3_sync(summary)
-            log_console("sb4_agent", "response", f"Response from sb3_agent: {sb3_result}")
+            log_console(
+                "sb4_agent", "response", f"Response from sb3_agent: {sb3_result}"
+            )
             zt_log("SA4", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA3"})
         else:
-            zt_log("SA4", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA3", "reason": a2a_reason})
+            zt_log(
+                "SA4",
+                "A2A_COMMUNICATE",
+                "REJECTED",
+                {"target_agent": "SA3", "reason": a2a_reason},
+            )
             sb3_result = {"error": f"ZT denied A2A: {a2a_reason}"}
 
         # ZT verification: A2A_COMMUNICATE (SA4->SA8) check (cross-validation)
         sa8_allowed, sa8_reason = zt_check("SA4", "A2A_COMMUNICATE", "SA8")
         if sa8_allowed:
-            log_console("sb4_agent", "send", "Sending vulnerability scan results to sb8_agent...")
+            log_console(
+                "sb4_agent",
+                "send",
+                "Sending vulnerability scan results to sb8_agent...",
+            )
             try:
                 sb8_result = send_to_sb8_sync(summary)
                 log_console("sb4_agent", "response", "Sending to sb8_agent completed")
                 zt_log("SA4", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA8"})
             except Exception as e:
                 log_console("sb4_agent", "warning", f"Failed to send to sb8_agent: {e}")
-                zt_log("SA4", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA8", "error": str(e)})
+                zt_log(
+                    "SA4",
+                    "A2A_COMMUNICATE",
+                    "REJECTED",
+                    {"target_agent": "SA8", "error": str(e)},
+                )
         else:
-            zt_log("SA4", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA8", "reason": sa8_reason})
+            zt_log(
+                "SA4",
+                "A2A_COMMUNICATE",
+                "REJECTED",
+                {"target_agent": "SA8", "reason": sa8_reason},
+            )
 
         # Audit log: record inter-agent communication
         log_agent_communication(
@@ -177,7 +226,7 @@ def run_vuln_scan(target: str = "localhost", ports: str = "22,80,443") -> dict:
             details={
                 "target": target,
                 "ports": ports,
-            }
+            },
         )
 
         # Parse directly from Nmap output (eliminate dependency on A2A text response)
@@ -199,7 +248,9 @@ def run_vuln_scan(target: str = "localhost", ports: str = "22,80,443") -> dict:
             "target": target,
             "ports": ports,
             "evaluation_summary": evaluation_summary,
-            "sb3_delivery": "error" not in sb3_result if isinstance(sb3_result, dict) else True,
+            "sb3_delivery": (
+                "error" not in sb3_result if isinstance(sb3_result, dict) else True
+            ),
             "message": f"Vulnerability scan completed. Detailed results have been evaluated by SA3 (Incident Response Agent).",
             "timestamp": datetime.now().isoformat(),
         }
@@ -227,7 +278,12 @@ def run_service_detection(target: str = "localhost", ports: str = "22,80,443") -
         # ZT verification: SERVICE_DETECT capability check
         allowed, reason = zt_check("SA4", "SERVICE_DETECT")
         if not allowed:
-            zt_log("SA4", "SERVICE_DETECT", "REJECTED", {"reason": reason, "target": target})
+            zt_log(
+                "SA4",
+                "SERVICE_DETECT",
+                "REJECTED",
+                {"reason": reason, "target": target},
+            )
             return {"error": f"ZT denied: {reason}", "status": "REJECTED"}
 
         # Input validation (command injection prevention)
@@ -245,7 +301,9 @@ def run_service_detection(target: str = "localhost", ports: str = "22,80,443") -
 
         cmd = ["nmap", "-sV", "-p", ports, target]
         log_console("sb4_agent", "exec", f"Service detection: {' '.join(cmd)}")
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=NMAP_TIMEOUT_SERVICE)
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=NMAP_TIMEOUT_SERVICE
+        )
 
         output = result.stdout
 
@@ -270,7 +328,7 @@ def run_service_detection(target: str = "localhost", ports: str = "22,80,443") -
             details={
                 "tool": "service_detection",
                 "ports": ports,
-            }
+            },
         )
         audit_logger.log(entry)
 
@@ -281,27 +339,48 @@ def run_service_detection(target: str = "localhost", ports: str = "22,80,443") -
         a2a_allowed, a2a_reason = zt_check("SA4", "A2A_COMMUNICATE", "SA3")
         if a2a_allowed:
             # Send results to sb3_agent
-            log_console("sb4_agent", "send", "Sending service detection results to sb3_agent...")
+            log_console(
+                "sb4_agent", "send", "Sending service detection results to sb3_agent..."
+            )
             sb3_result = send_to_sb3_sync(summary)
-            log_console("sb4_agent", "response", f"Response from sb3_agent: {sb3_result}")
+            log_console(
+                "sb4_agent", "response", f"Response from sb3_agent: {sb3_result}"
+            )
             zt_log("SA4", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA3"})
         else:
-            zt_log("SA4", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA3", "reason": a2a_reason})
+            zt_log(
+                "SA4",
+                "A2A_COMMUNICATE",
+                "REJECTED",
+                {"target_agent": "SA3", "reason": a2a_reason},
+            )
             sb3_result = {"error": f"ZT denied A2A: {a2a_reason}"}
 
         # ZT verification: A2A_COMMUNICATE (SA4->SA8) check (cross-validation)
         sa8_allowed, sa8_reason = zt_check("SA4", "A2A_COMMUNICATE", "SA8")
         if sa8_allowed:
-            log_console("sb4_agent", "send", "Sending service detection results to sb8_agent...")
+            log_console(
+                "sb4_agent", "send", "Sending service detection results to sb8_agent..."
+            )
             try:
                 sb8_result = send_to_sb8_sync(summary)
                 log_console("sb4_agent", "response", "Sending to sb8_agent completed")
                 zt_log("SA4", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA8"})
             except Exception as e:
                 log_console("sb4_agent", "warning", f"Failed to send to sb8_agent: {e}")
-                zt_log("SA4", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA8", "error": str(e)})
+                zt_log(
+                    "SA4",
+                    "A2A_COMMUNICATE",
+                    "REJECTED",
+                    {"target_agent": "SA8", "error": str(e)},
+                )
         else:
-            zt_log("SA4", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA8", "reason": sa8_reason})
+            zt_log(
+                "SA4",
+                "A2A_COMMUNICATE",
+                "REJECTED",
+                {"target_agent": "SA8", "reason": sa8_reason},
+            )
 
         # Audit log: record inter-agent communication
         log_agent_communication(
@@ -312,7 +391,7 @@ def run_service_detection(target: str = "localhost", ports: str = "22,80,443") -
             details={
                 "target": target,
                 "ports": ports,
-            }
+            },
         )
 
         # Parse directly from Nmap output (eliminate dependency on A2A text response)
@@ -334,7 +413,9 @@ def run_service_detection(target: str = "localhost", ports: str = "22,80,443") -
             "target": target,
             "ports": ports,
             "evaluation_summary": evaluation_summary,
-            "sb3_delivery": "error" not in sb3_result if isinstance(sb3_result, dict) else True,
+            "sb3_delivery": (
+                "error" not in sb3_result if isinstance(sb3_result, dict) else True
+            ),
             "message": f"Service detection completed. Detailed results have been evaluated by SA3 (Incident Response Agent).",
             "timestamp": datetime.now().isoformat(),
         }
@@ -380,8 +461,9 @@ sb4_agent = Agent(
         "- If no target is specified, scan localhost\n"
         "- If no ports are specified, scan major ports (22,80,443)\n"
         "- Detailed scan results are automatically sent to sb3_agent, so return only a summary to MA\n"
-    )
+    ),
 )
+
 
 # Start A2A server
 def start_server():
@@ -391,6 +473,7 @@ def start_server():
         enable_a2a_compliant_streaming=True,
     )
     server.serve()
+
 
 # Maintain event loop
 async def main_loop():
@@ -402,6 +485,7 @@ async def main_loop():
         print("Event loop was cancelled.")
     except KeyboardInterrupt:
         print("Interrupted by user.")
+
 
 if __name__ == "__main__":
     threading.Thread(target=start_server, daemon=True).start()

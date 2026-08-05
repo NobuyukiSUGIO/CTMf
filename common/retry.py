@@ -5,14 +5,16 @@ Unified retry mechanism
 """
 
 import time
-from functools import wraps
 from datetime import datetime
+from functools import wraps
 
 
 def log_retry(func_name, attempt, max_retries, wait_time, error):
     """Output retry log"""
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    print(f"[{timestamp}] retry (WARNING): {func_name} failed - {error}. Retrying in {wait_time} seconds ({attempt}/{max_retries})")
+    print(
+        f"[{timestamp}] retry (WARNING): {func_name} failed - {error}. Retrying in {wait_time} seconds ({attempt}/{max_retries})"
+    )
 
 
 def retry_with_backoff(max_retries=3, backoff_factor=2, exceptions=(Exception,)):
@@ -30,6 +32,7 @@ def retry_with_backoff(max_retries=3, backoff_factor=2, exceptions=(Exception,))
             # Risky operation
             pass
     """
+
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -49,6 +52,7 @@ def retry_with_backoff(max_retries=3, backoff_factor=2, exceptions=(Exception,))
             raise RuntimeError(f"{func.__name__} failed after {max_retries} retries")
 
         return wrapper
+
     return decorator
 
 
@@ -67,6 +71,7 @@ def retry_with_linear_backoff(max_retries=3, wait_time=1, exceptions=(Exception,
             # Risky operation
             pass
     """
+
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -83,4 +88,5 @@ def retry_with_linear_backoff(max_retries=3, wait_time=1, exceptions=(Exception,
             raise RuntimeError(f"{func.__name__} failed after {max_retries} retries")
 
         return wrapper
+
     return decorator

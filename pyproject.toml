@@ -1,0 +1,21 @@
+# Formatter / linter configuration.
+#
+# Kept in sync with .pre-commit-config.yaml so that a bare `black .` / `isort .`
+# (as run by .github/workflows/test.yml) produces the same result as the
+# pre-commit hooks.
+
+[tool.black]
+line-length = 88
+target-version = ["py310", "py311", "py312"]
+extend-exclude = '''
+/(
+    \.venv
+  | venv
+  | htmlcov
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 88
+skip = [".venv", "venv", "htmlcov"]

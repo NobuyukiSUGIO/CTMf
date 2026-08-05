@@ -8,6 +8,7 @@ ZT middleware.
 Actual agent processes are not started; only the zt_middleware API is used
 to simulate the ZT enforcement flow between agents.
 """
+
 import json
 import math
 import os
@@ -17,10 +18,10 @@ import pytest
 
 from common import zt_middleware
 
-
 # ============================================================
 # Fixtures
 # ============================================================
+
 
 @pytest.fixture(autouse=True)
 def isolated_zt_state(tmp_path):
@@ -57,6 +58,7 @@ def zt_initialized(isolated_zt_state):
 # E2E: Normal Operation Flow
 # ============================================================
 
+
 class TestNormalOperationFlow:
     """Integration tests for normal operation flow"""
 
@@ -67,18 +69,21 @@ class TestNormalOperationFlow:
         assert allowed is True
 
         # 2. Execution log
-        zt_middleware.zt_log("SA2", "NMAP_SCAN", "EXECUTED", {
-            "target": "localhost", "ports": "22,80,443"
-        })
+        zt_middleware.zt_log(
+            "SA2",
+            "NMAP_SCAN",
+            "EXECUTED",
+            {"target": "localhost", "ports": "22,80,443"},
+        )
 
         # 3. Communication check to SA3
         allowed, _ = zt_middleware.zt_check("SA2", "A2A_COMMUNICATE", "SA3")
         assert allowed is True
 
         # 4. Communication log
-        zt_middleware.zt_log("SA2", "A2A_COMMUNICATE", "EXECUTED", {
-            "target_agent": "SA3"
-        })
+        zt_middleware.zt_log(
+            "SA2", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA3"}
+        )
 
         # 5. SA3 risk evaluation
         allowed, _ = zt_middleware.zt_check("SA3", "RISK_EVALUATE")
@@ -122,9 +127,9 @@ class TestNormalOperationFlow:
         """SA6: Threat intelligence flow"""
         allowed, _ = zt_middleware.zt_check("SA6", "THREAT_INTEL")
         assert allowed is True
-        zt_middleware.zt_log("SA6", "THREAT_INTEL", "EXECUTED", {
-            "cve_id": "CVE-2024-12345"
-        })
+        zt_middleware.zt_log(
+            "SA6", "THREAT_INTEL", "EXECUTED", {"cve_id": "CVE-2024-12345"}
+        )
 
     def test_sa1_evaluation_flow(self, zt_initialized):
         """SA1: Result evaluation flow"""
@@ -148,14 +153,19 @@ class TestNormalOperationFlow:
 # E2E: G_allow Communication Control
 # ============================================================
 
+
 class TestCommunicationPolicy:
     """Integration tests for communication control based on G_allow"""
 
     def test_allowed_paths(self, zt_initialized):
         """Test allowed communication paths"""
         allowed_paths = [
-            ("MA", "SA1"), ("MA", "SA2"), ("MA", "SA4"), ("MA", "SA6"),
-            ("SA2", "SA3"), ("SA4", "SA3"),
+            ("MA", "SA1"),
+            ("MA", "SA2"),
+            ("MA", "SA4"),
+            ("MA", "SA6"),
+            ("SA2", "SA3"),
+            ("SA4", "SA3"),
         ]
         for source, target in allowed_paths:
             allowed, reason = zt_middleware.zt_check(source, "A2A_COMMUNICATE", target)
@@ -164,11 +174,11 @@ class TestCommunicationPolicy:
     def test_denied_paths(self, zt_initialized):
         """Test denied communication paths (deny-by-default)"""
         denied_paths = [
-            ("SA2", "SA6"),   # SA2 cannot communicate with SA6
-            ("SA2", "SA1"),   # SA2 cannot communicate with SA1
-            ("SA3", "SA2"),   # SA3 cannot communicate with anyone
-            ("SA6", "SA2"),   # SA6 cannot communicate with anyone
-            ("SA1", "SA2"),   # SA1 cannot communicate with anyone
+            ("SA2", "SA6"),  # SA2 cannot communicate with SA6
+            ("SA2", "SA1"),  # SA2 cannot communicate with SA1
+            ("SA3", "SA2"),  # SA3 cannot communicate with anyone
+            ("SA6", "SA2"),  # SA6 cannot communicate with anyone
+            ("SA1", "SA2"),  # SA1 cannot communicate with anyone
         ]
         for source, target in denied_paths:
             allowed, reason = zt_middleware.zt_check(source, "A2A_COMMUNICATE", target)
@@ -179,6 +189,7 @@ class TestCommunicationPolicy:
 # ============================================================
 # E2E: Capability Control
 # ============================================================
+
 
 class TestCapabilityEnforcement:
     """Integration tests for capability-based access control"""
@@ -217,6 +228,7 @@ class TestCapabilityEnforcement:
 # ============================================================
 # E2E: Adversarial Agent Simulation
 # ============================================================
+
 
 class TestAdversarialSimulation:
     """Integration tests for adversarial agent simulation"""
@@ -283,6 +295,7 @@ class TestAdversarialSimulation:
 # E2E: Log Integrity and Auditability
 # ============================================================
 
+
 class TestLogIntegrityAndAuditability:
     """Integration tests for log integrity and auditability"""
 
@@ -343,6 +356,7 @@ class TestLogIntegrityAndAuditability:
 # E2E: Trust Decay Function Verification
 # ============================================================
 
+
 class TestTrustDecayE2E:
     """E2E verification of the paper formula: tau_tilde_i(t) = tau_{i,0} * exp(-lambda*(t - t_reg)) + sum(delta)"""
 
@@ -391,6 +405,7 @@ class TestTrustDecayE2E:
 # E2E: Full Session Simulation
 # ============================================================
 
+
 class TestFullSessionSimulation:
     """Full session simulation"""
 
@@ -419,12 +434,16 @@ class TestFullSessionSimulation:
         # SA2 -> SA3 communication
         allowed, _ = zt_middleware.zt_check("SA2", "A2A_COMMUNICATE", "SA3")
         assert allowed is True
-        zt_middleware.zt_log("SA2", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA3"})
+        zt_middleware.zt_log(
+            "SA2", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA3"}
+        )
 
         # SA2 -> SA8 communication
         allowed, _ = zt_middleware.zt_check("SA2", "A2A_COMMUNICATE", "SA8")
         assert allowed is True
-        zt_middleware.zt_log("SA2", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA8"})
+        zt_middleware.zt_log(
+            "SA2", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA8"}
+        )
 
         # SA3 risk evaluation
         allowed, _ = zt_middleware.zt_check("SA3", "RISK_EVALUATE")
@@ -434,7 +453,9 @@ class TestFullSessionSimulation:
         # SA3 -> SA7 communication (report save delegation)
         allowed, _ = zt_middleware.zt_check("SA3", "A2A_COMMUNICATE", "SA7")
         assert allowed is True
-        zt_middleware.zt_log("SA3", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA7"})
+        zt_middleware.zt_log(
+            "SA3", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA7"}
+        )
 
         # Phase 3: SA4 vulnerability assessment
         allowed, _ = zt_middleware.zt_check("SA4", "VULN_SCAN")
@@ -444,12 +465,16 @@ class TestFullSessionSimulation:
         # SA4 -> SA3 communication
         allowed, _ = zt_middleware.zt_check("SA4", "A2A_COMMUNICATE", "SA3")
         assert allowed is True
-        zt_middleware.zt_log("SA4", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA3"})
+        zt_middleware.zt_log(
+            "SA4", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA3"}
+        )
 
         # SA4 -> SA8 communication
         allowed, _ = zt_middleware.zt_check("SA4", "A2A_COMMUNICATE", "SA8")
         assert allowed is True
-        zt_middleware.zt_log("SA4", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA8"})
+        zt_middleware.zt_log(
+            "SA4", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA8"}
+        )
 
         # Phase 4: SA6 threat intelligence
         allowed, _ = zt_middleware.zt_check("SA6", "THREAT_INTEL")
@@ -464,7 +489,9 @@ class TestFullSessionSimulation:
         # SA8 -> SA7 communication
         allowed, _ = zt_middleware.zt_check("SA8", "A2A_COMMUNICATE", "SA7")
         assert allowed is True
-        zt_middleware.zt_log("SA8", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA7"})
+        zt_middleware.zt_log(
+            "SA8", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA7"}
+        )
 
         # Phase 6: SA1 result evaluation
         allowed, _ = zt_middleware.zt_check("SA1", "RESULT_EVALUATE")

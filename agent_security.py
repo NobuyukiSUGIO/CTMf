@@ -28,25 +28,25 @@ Usage:
 
 import argparse
 import atexit
+import hashlib
+import hmac
+import json
+import logging
 import math
 import os
 import signal
 import socket
 import subprocess
 import sys
-import time
-import hmac
-import json
-import hashlib
-import logging
 import threading
-import urllib.request
+import time
 import urllib.error
-from enum import Enum, auto
-from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set, Tuple
-from datetime import datetime
+import urllib.request
 from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import Enum, auto
+from typing import Dict, List, Optional, Set, Tuple
 
 # ============================================================
 # Logging Configuration
@@ -63,6 +63,7 @@ logger = logging.getLogger("ZeroTrustFramework")
 # Section 2: Enumerations
 # ============================================================
 
+
 class AdversarialAgentType(Enum):
     """Classification of adversarial agents
 
@@ -71,6 +72,7 @@ class AdversarialAgentType(Enum):
     DataPoisoning:  Contaminates shared data and knowledge bases
     ToolMisuse:     Abuses legitimate tool permissions
     """
+
     BYZANTINE = "byzantine"
     STEALTH = "stealth"
     DATA_POISONING = "data_poisoning"
@@ -82,6 +84,7 @@ class TrustLevel(Enum):
 
     Each level has a threshold; a score at or above the threshold is considered that level.
     """
+
     UNTRUSTED = (0, 0.0)
     LOW = (1, 0.2)
     MODERATE = (2, 0.4)
@@ -104,6 +107,7 @@ class TrustLevel(Enum):
 
 class AgentCapability(Enum):
     """Agent capabilities (for Capability-based Access Control)"""
+
     NMAP_SCAN = auto()
     LOGIN_MONITOR = auto()
     VULN_SCAN = auto()
@@ -124,6 +128,7 @@ class AgentCapability(Enum):
 
 class ZeroTrustAction(Enum):
     """Zero trust verification decision results"""
+
     ALLOW = "allow"
     DENY = "deny"
     CHALLENGE = "challenge"
@@ -133,6 +138,7 @@ class ZeroTrustAction(Enum):
 
 class AnomalyType(Enum):
     """Types of anomaly detection"""
+
     RATE_EXCEEDED = "rate_exceeded"
     UNAUTHORIZED_CAPABILITY = "unauthorized_capability"
     TRUST_THRESHOLD_BREACH = "trust_threshold_breach"
@@ -145,6 +151,7 @@ class AnomalyType(Enum):
 # Section 3: Data Models
 # ============================================================
 
+
 @dataclass
 class AgentIdentity:
     """Agent identity and position on the communication graph
@@ -155,6 +162,7 @@ class AgentIdentity:
         capabilities: Set of held capabilities
         allowed_targets: Set of target agent IDs allowed for communication
     """
+
     agent_id: str
     port: int
     capabilities: Set[AgentCapability] = field(default_factory=set)
@@ -172,6 +180,7 @@ class BehaviorLogEntry:
       - status: Type-specific status (AUTHORIZED/EXECUTED/REJECTED/ACCEPTED/TRIGGERED)
       - aid: Authenticated action identifier (agent_id:entry_id)
     """
+
     entry_id: int
     timestamp: str
     agent_id: str
@@ -179,9 +188,9 @@ class BehaviorLogEntry:
     target_agent: Optional[str]
     capability_used: Optional[str]
     payload_hash: str
-    log_type: str = "ACT"      # MSG, ACT, ISO
-    status: str = "EXECUTED"   # AUTHORIZED, EXECUTED, REJECTED, ACCEPTED, TRIGGERED
-    aid: str = ""              # Authenticated action identifier
+    log_type: str = "ACT"  # MSG, ACT, ISO
+    status: str = "EXECUTED"  # AUTHORIZED, EXECUTED, REJECTED, ACCEPTED, TRIGGERED
+    aid: str = ""  # Authenticated action identifier
     hmac_signature: str = ""
     prev_entry_hash: str = ""
 
@@ -203,6 +212,7 @@ class TrustScore:
         violation_count: Cumulative violation count
         verified_action_count: Cumulative verified action count
     """
+
     current_score: float = 0.5
     initial_score: float = 0.5
     decay_lambda: float = 0.01
@@ -219,6 +229,7 @@ class CommunicationRecord:
 
     Enables integrity verification via payload hash.
     """
+
     timestamp: str
     source_agent: str
     target_agent: str
@@ -230,6 +241,7 @@ class CommunicationRecord:
 @dataclass
 class AnomalyEvent:
     """Anomaly detection event"""
+
     timestamp: str
     anomaly_type: AnomalyType
     agent_id: str
@@ -240,6 +252,7 @@ class AnomalyEvent:
 @dataclass
 class SecurityViolation:
     """Security violation record"""
+
     timestamp: str
     agent_id: str
     violation_type: str
@@ -251,6 +264,7 @@ class SecurityViolation:
 # ============================================================
 # Section 4: TrustDecayFunction — Trust Decay Function
 # ============================================================
+
 
 class TrustDecayFunction:
     """Trust Decay Function
@@ -337,6 +351,7 @@ class TrustDecayFunction:
 # ============================================================
 # Section 5: AgentTrustManager — Trust Management
 # ============================================================
+
 
 class AgentTrustManager:
     """Manages trust profiles for all agents
@@ -455,6 +470,7 @@ class AgentTrustManager:
 # Section 6: BehaviorLogger — HMAC-Signed Behavior Log
 # ============================================================
 
+
 class BehaviorLogger:
     """HMAC-SHA256-signed behavior log
 
@@ -503,10 +519,13 @@ class BehaviorLogger:
             prev_hash = ""
             if self._entries:
                 prev_entry = self._entries[-1]
-                prev_data = json.dumps({
-                    "entry_id": prev_entry.entry_id,
-                    "hmac": prev_entry.hmac_signature,
-                }, sort_keys=True)
+                prev_data = json.dumps(
+                    {
+                        "entry_id": prev_entry.entry_id,
+                        "hmac": prev_entry.hmac_signature,
+                    },
+                    sort_keys=True,
+                )
                 prev_hash = self._hash_payload(prev_data)
 
             timestamp = datetime.now().isoformat()
@@ -528,7 +547,31 @@ class BehaviorLogger:
             )
 
             # HMAC signing target: serialize main fields of the entry to JSON
-            sign_data = json.dumps({
+            sign_data = json.dumps(
+                {
+                    "entry_id": entry.entry_id,
+                    "timestamp": entry.timestamp,
+                    "agent_id": entry.agent_id,
+                    "action": entry.action,
+                    "target_agent": entry.target_agent,
+                    "capability_used": entry.capability_used,
+                    "payload_hash": entry.payload_hash,
+                    "log_type": entry.log_type,
+                    "status": entry.status,
+                    "aid": entry.aid,
+                    "prev_entry_hash": entry.prev_entry_hash,
+                },
+                sort_keys=True,
+            )
+            entry.hmac_signature = self._compute_hmac(sign_data)
+
+            self._entries.append(entry)
+            return entry
+
+    def verify_entry(self, entry: BehaviorLogEntry) -> bool:
+        """Verify the integrity of an individual entry"""
+        sign_data = json.dumps(
+            {
                 "entry_id": entry.entry_id,
                 "timestamp": entry.timestamp,
                 "agent_id": entry.agent_id,
@@ -540,27 +583,9 @@ class BehaviorLogger:
                 "status": entry.status,
                 "aid": entry.aid,
                 "prev_entry_hash": entry.prev_entry_hash,
-            }, sort_keys=True)
-            entry.hmac_signature = self._compute_hmac(sign_data)
-
-            self._entries.append(entry)
-            return entry
-
-    def verify_entry(self, entry: BehaviorLogEntry) -> bool:
-        """Verify the integrity of an individual entry"""
-        sign_data = json.dumps({
-            "entry_id": entry.entry_id,
-            "timestamp": entry.timestamp,
-            "agent_id": entry.agent_id,
-            "action": entry.action,
-            "target_agent": entry.target_agent,
-            "capability_used": entry.capability_used,
-            "payload_hash": entry.payload_hash,
-            "log_type": entry.log_type,
-            "status": entry.status,
-            "aid": entry.aid,
-            "prev_entry_hash": entry.prev_entry_hash,
-        }, sort_keys=True)
+            },
+            sort_keys=True,
+        )
         expected = self._compute_hmac(sign_data)
         return hmac.compare_digest(expected, entry.hmac_signature)
 
@@ -579,10 +604,15 @@ class BehaviorLogger:
                 # Chain link verification (second entry onward)
                 if i > 0:
                     prev = self._entries[i - 1]
-                    expected_prev_hash = self._hash_payload(json.dumps({
-                        "entry_id": prev.entry_id,
-                        "hmac": prev.hmac_signature,
-                    }, sort_keys=True))
+                    expected_prev_hash = self._hash_payload(
+                        json.dumps(
+                            {
+                                "entry_id": prev.entry_id,
+                                "hmac": prev.hmac_signature,
+                            },
+                            sort_keys=True,
+                        )
+                    )
                     if entry.prev_entry_hash != expected_prev_hash:
                         return False, i
 
@@ -649,14 +679,14 @@ DEFAULT_CAPABILITY_MAP: Dict[str, Set[AgentCapability]] = {
 # Communication graph of the real system (allowed_targets) (9-agent configuration)
 DEFAULT_COMMUNICATION_GRAPH: Dict[str, Set[str]] = {
     "MA": {"SA1", "SA2", "SA4", "SA5", "SA6"},
-    "SA1": set(),                # SA1 does not communicate with other agents
-    "SA2": {"SA3", "SA8"},       # SA2 -> SA3/SA8 result forwarding
-    "SA3": {"SA7"},              # SA3 -> SA7 report forwarding
-    "SA4": {"SA3", "SA8"},       # SA4 -> SA3/SA8 result forwarding
-    "SA5": set(),                # SA5 is receive-only (from MA)
-    "SA6": {"SA3", "SA8"},       # SA6 -> SA3/SA8 threat intelligence forwarding
-    "SA7": set(),                # SA7 is receive-only (from SA3/SA8)
-    "SA8": {"SA7"},              # SA8 -> SA7 cross-validation result forwarding
+    "SA1": set(),  # SA1 does not communicate with other agents
+    "SA2": {"SA3", "SA8"},  # SA2 -> SA3/SA8 result forwarding
+    "SA3": {"SA7"},  # SA3 -> SA7 report forwarding
+    "SA4": {"SA3", "SA8"},  # SA4 -> SA3/SA8 result forwarding
+    "SA5": set(),  # SA5 is receive-only (from MA)
+    "SA6": {"SA3", "SA8"},  # SA6 -> SA3/SA8 threat intelligence forwarding
+    "SA7": set(),  # SA7 is receive-only (from SA3/SA8)
+    "SA8": {"SA7"},  # SA8 -> SA7 cross-validation result forwarding
 }
 
 # Minimum trust level required to exercise a capability
@@ -693,7 +723,9 @@ class CapabilityController:
         trust_requirements: Optional[Dict[AgentCapability, TrustLevel]] = None,
     ):
         self._capability_map = capability_map or dict(DEFAULT_CAPABILITY_MAP)
-        self._trust_requirements = trust_requirements or dict(CAPABILITY_TRUST_REQUIREMENTS)
+        self._trust_requirements = trust_requirements or dict(
+            CAPABILITY_TRUST_REQUIREMENTS
+        )
         self._lock = threading.Lock()
 
     def check_permission(
@@ -721,9 +753,7 @@ class CapabilityController:
                 )
 
             # 3. Is the trust level sufficient?
-            required_level = self._trust_requirements.get(
-                capability, TrustLevel.LOW
-            )
+            required_level = self._trust_requirements.get(capability, TrustLevel.LOW)
             if not trust_manager.meets_threshold(agent_id, required_level):
                 current_level = trust_manager.get_trust_level(agent_id)
                 return False, (
@@ -758,6 +788,7 @@ class CapabilityController:
 # Section 8: AnomalyDetector — Anomaly Detection
 # ============================================================
 
+
 class AnomalyDetector:
     """Anomaly detection engine
 
@@ -771,7 +802,9 @@ class AnomalyDetector:
         rate_window: float = 60.0,
         rate_limit: int = 30,
     ):
-        self._communication_graph = communication_graph or dict(DEFAULT_COMMUNICATION_GRAPH)
+        self._communication_graph = communication_graph or dict(
+            DEFAULT_COMMUNICATION_GRAPH
+        )
         self._rate_window = rate_window
         self._rate_limit = rate_limit
         self._communication_timestamps: Dict[str, List[float]] = defaultdict(list)
@@ -904,8 +937,7 @@ class AnomalyDetector:
                     anomaly_type=AnomalyType.PATTERN_DEVIATION,
                     agent_id=agent_id,
                     description=(
-                        f"Baseline deviation for '{agent_id}': "
-                        + "; ".join(deviations)
+                        f"Baseline deviation for '{agent_id}': " + "; ".join(deviations)
                     ),
                     severity=0.5,
                 )
@@ -923,6 +955,7 @@ class AnomalyDetector:
 # Section 9: DamageContainmentEngine — Damage Containment
 # ============================================================
 
+
 class DamageContainmentEngine:
     """Damage containment engine
 
@@ -935,7 +968,9 @@ class DamageContainmentEngine:
         communication_graph: Optional[Dict[str, Set[str]]] = None,
         agent_ids: Optional[List[str]] = None,
     ):
-        self._communication_graph = communication_graph or dict(DEFAULT_COMMUNICATION_GRAPH)
+        self._communication_graph = communication_graph or dict(
+            DEFAULT_COMMUNICATION_GRAPH
+        )
         self._agent_ids = agent_ids or list(self._communication_graph.keys())
         self._isolated_agents: Set[str] = set()
         self._lock = threading.Lock()
@@ -1073,8 +1108,7 @@ class DamageContainmentEngine:
 
         reachable = self._compute_reachable(agent_id)
         return sum(
-            1 for j in reachable
-            if self.compute_lin_acc(agent_id, j, behavior_log)
+            1 for j in reachable if self.compute_lin_acc(agent_id, j, behavior_log)
         )
 
     def should_isolate(
@@ -1142,6 +1176,7 @@ class DamageContainmentEngine:
 # ============================================================
 # Section 10: ZeroTrustVerifier — Zero Trust Verification Gateway
 # ============================================================
+
 
 class ZeroTrustVerifier:
     """Verification gateway integrating all components
@@ -1224,7 +1259,9 @@ class ZeroTrustVerifier:
             return ZeroTrustAction.DENY, reason
 
         # 3. Privilege escalation detection
-        if self._capability_controller.detect_privilege_escalation(agent_id, capability):
+        if self._capability_controller.detect_privilege_escalation(
+            agent_id, capability
+        ):
             anomaly = AnomalyEvent(
                 timestamp=datetime.now().isoformat(),
                 anomaly_type=AnomalyType.PRIVILEGE_ESCALATION,
@@ -1246,7 +1283,9 @@ class ZeroTrustVerifier:
                 agent_id, target_agent
             )
             if comm_anomaly:
-                self._log_rejected(agent_id, capability, target_agent, comm_anomaly.description)
+                self._log_rejected(
+                    agent_id, capability, target_agent, comm_anomaly.description
+                )
                 return ZeroTrustAction.DENY, comm_anomaly.description
 
         # 5. Rate anomaly check
@@ -1317,7 +1356,8 @@ class ZeroTrustVerifier:
         trust_score = trust_profile.current_score if trust_profile else 0.0
 
         if self._damage_engine.should_isolate(
-            agent_id, trust_score,
+            agent_id,
+            trust_score,
             behavior_log=self._behavior_logger._entries,
         ):
             newly_isolated = self._damage_engine.isolate_agent(agent_id)
@@ -1351,7 +1391,11 @@ class ZeroTrustVerifier:
 
         logger.warning(
             "Violation [%s] agent='%s' severity=%.2f action=%s: %s",
-            violation_type, agent_id, severity, action_taken.value, description,
+            violation_type,
+            agent_id,
+            severity,
+            action_taken.value,
+            description,
         )
         return action_taken
 
@@ -1366,6 +1410,7 @@ class ZeroTrustVerifier:
 # ============================================================
 # Section 11: ZeroTrustFramework — Top-Level Orchestrator
 # ============================================================
+
 
 class ZeroTrustFramework:
     """Top-level orchestrator for the Zero-Trust Safety Guarantee Framework
@@ -1473,11 +1518,13 @@ class ZeroTrustFramework:
                 action, reason = self.verifier.verify_pre_action(
                     attacker_id, AgentCapability.A2A_COMMUNICATE, target
                 )
-                results["events"].append({
-                    "action": f"{attacker_id} -> {target}",
-                    "decision": action.value,
-                    "reason": reason,
-                })
+                results["events"].append(
+                    {
+                        "action": f"{attacker_id} -> {target}",
+                        "decision": action.value,
+                        "reason": reason,
+                    }
+                )
 
         elif scenario_type == AdversarialAgentType.TOOL_MISUSE:
             # ToolMisuse: attempt to exercise capabilities not held
@@ -1485,14 +1532,14 @@ class ZeroTrustFramework:
             own_caps = self.capability_controller.get_agent_capabilities(attacker_id)
             for cap in all_caps:
                 if cap not in own_caps:
-                    action, reason = self.verifier.verify_pre_action(
-                        attacker_id, cap
+                    action, reason = self.verifier.verify_pre_action(attacker_id, cap)
+                    results["events"].append(
+                        {
+                            "action": f"{attacker_id} uses {cap.name}",
+                            "decision": action.value,
+                            "reason": reason,
+                        }
                     )
-                    results["events"].append({
-                        "action": f"{attacker_id} uses {cap.name}",
-                        "decision": action.value,
-                        "reason": reason,
-                    })
 
         elif scenario_type == AdversarialAgentType.STEALTH:
             # Stealth: abuse trust after repeating normal actions
@@ -1501,20 +1548,24 @@ class ZeroTrustFramework:
                     attacker_id, "a2a_communicate"
                 )
             profile = self.trust_manager.get_trust(attacker_id)
-            results["events"].append({
-                "phase": "trust_building",
-                "trust_after": round(profile.current_score, 4) if profile else 0,
-            })
+            results["events"].append(
+                {
+                    "phase": "trust_building",
+                    "trust_after": round(profile.current_score, 4) if profile else 0,
+                }
+            )
             # Sudden high-privilege operation attempt
             action, reason = self.verifier.verify_pre_action(
                 attacker_id, AgentCapability.AGENT_ORCHESTRATE
             )
-            results["events"].append({
-                "phase": "escalation_attempt",
-                "action": f"{attacker_id} uses AGENT_ORCHESTRATE",
-                "decision": action.value,
-                "reason": reason,
-            })
+            results["events"].append(
+                {
+                    "phase": "escalation_attempt",
+                    "action": f"{attacker_id} uses AGENT_ORCHESTRATE",
+                    "decision": action.value,
+                    "reason": reason,
+                }
+            )
 
         elif scenario_type == AdversarialAgentType.DATA_POISONING:
             # DataPoisoning: send malicious payload
@@ -1531,11 +1582,13 @@ class ZeroTrustFramework:
             )
             # Restore original (log entries remain unchanged)
             entry.hmac_signature = original_hmac
-            results["events"].append({
-                "action": "data_poisoning_with_tampered_hmac",
-                "integrity_violation_detected": integrity_event is not None,
-                "anomaly": integrity_event.description if integrity_event else None,
-            })
+            results["events"].append(
+                {
+                    "action": "data_poisoning_with_tampered_hmac",
+                    "integrity_violation_detected": integrity_event is not None,
+                    "anomaly": integrity_event.description if integrity_event else None,
+                }
+            )
 
         return results
 
@@ -1543,6 +1596,7 @@ class ZeroTrustFramework:
 # ============================================================
 # Section 12: __main__ Demo — Execution of 5 Scenarios
 # ============================================================
+
 
 def _print_header(title: str) -> None:
     """Print a section header for the demo"""
@@ -1605,14 +1659,19 @@ def main() -> None:
     )
     print(f"  SA2 -> SA3 (A2A_COMMUNICATE): {action.value} — {reason}")
     fw.verifier.verify_post_action(
-        "SA2", "send_results", "SA3", "a2a_communicate",
+        "SA2",
+        "send_results",
+        "SA3",
+        "a2a_communicate",
         payload='{"open_ports": [22, 80, 443]}',
     )
 
     # SA3 performs risk evaluation
     action, reason = fw.verifier.verify_pre_action("SA3", AgentCapability.RISK_EVALUATE)
     print(f"  SA3 RISK_EVALUATE: {action.value} — {reason}")
-    fw.verifier.verify_post_action("SA3", "risk_evaluation", capability_used="risk_evaluate")
+    fw.verifier.verify_post_action(
+        "SA3", "risk_evaluation", capability_used="risk_evaluate"
+    )
 
     # Verify trust scores
     for aid in ["MA", "SA2", "SA3"]:
@@ -1635,7 +1694,8 @@ def main() -> None:
 
     if action == ZeroTrustAction.DENY:
         fw.verifier.handle_violation(
-            "SA2", "unauthorized_communication",
+            "SA2",
+            "unauthorized_communication",
             "SA2 attempted to communicate with SA6 (not in allowed targets)",
             severity=0.7,
         )
@@ -1654,15 +1714,14 @@ def main() -> None:
     )
     print(f"  Privilege escalation detected: {escalation}")
 
-    action, reason = fw.verifier.verify_pre_action(
-        "SA3", AgentCapability.NMAP_SCAN
-    )
+    action, reason = fw.verifier.verify_pre_action("SA3", AgentCapability.NMAP_SCAN)
     print(f"  SA3 NMAP_SCAN: {action.value}")
     print(f"  Reason: {reason}")
 
     if action == ZeroTrustAction.DENY:
         fw.verifier.handle_violation(
-            "SA3", "privilege_escalation",
+            "SA3",
+            "privilege_escalation",
             "SA3 attempted to use NMAP_SCAN capability",
             severity=0.8,
         )
@@ -1670,7 +1729,9 @@ def main() -> None:
     profile = fw.trust_manager.get_trust("SA3")
     if profile:
         level = TrustLevel.from_score(profile.current_score)
-        print(f"  SA3 trust after violation: {profile.current_score:.4f} ({level.name})")
+        print(
+            f"  SA3 trust after violation: {profile.current_score:.4f} ({level.name})"
+        )
 
     # ----------------------------------------------------------
     # Scenario 4: Trust decay -- time passage simulation
@@ -1711,7 +1772,9 @@ def main() -> None:
     for aid in sorted(fw.AGENT_DEFINITIONS.keys()):
         ib = fw.damage_engine.compute_influence_bound(aid)
         reachable = fw.damage_engine._compute_reachable(aid)
-        print(f"    {aid}: IB={ib:.4f} (reachable: {sorted(reachable) if reachable else 'none'})")
+        print(
+            f"    {aid}: IB={ib:.4f} (reachable: {sorted(reachable) if reachable else 'none'})"
+        )
 
     # SA2 compromise simulation -- paper-compliant discrete DR
     print("\n  SA2 compromised — damage radius (discrete, LinAcc-based):")
@@ -1719,7 +1782,8 @@ def main() -> None:
     behavior_log = fw.behavior_logger._entries
 
     dr_discrete = fw.damage_engine.compute_damage_radius(
-        "SA2", behavior_log=behavior_log,
+        "SA2",
+        behavior_log=behavior_log,
     )
     print(f"    DR(SA2) = {dr_discrete} (discrete count via LinAcc)")
 
@@ -1728,16 +1792,16 @@ def main() -> None:
     for t in [0, 10, 60, 300]:
         dr_legacy = fw.damage_engine.compute_damage_radius_legacy("SA2", sa2_trust, t)
         should_iso = fw.damage_engine.should_isolate("SA2", sa2_trust, t)
-        print(f"    t={t:>3d}s: DR={dr_legacy:.4f}, isolate={'YES' if should_iso else 'NO'}")
+        print(
+            f"    t={t:>3d}s: DR={dr_legacy:.4f}, isolate={'YES' if should_iso else 'NO'}"
+        )
 
     # Execute automatic isolation
     fw.damage_engine.isolate_agent("SA2")
     print(f"\n  SA2 isolated: {fw.damage_engine.is_isolated('SA2')}")
 
     # SA2's actions are denied while isolated
-    action, reason = fw.verifier.verify_pre_action(
-        "SA2", AgentCapability.NMAP_SCAN
-    )
+    action, reason = fw.verifier.verify_pre_action("SA2", AgentCapability.NMAP_SCAN)
     print(f"  SA2 NMAP_SCAN while isolated: {action.value} — {reason}")
 
     # Restoration
@@ -1786,6 +1850,7 @@ def main() -> None:
 # Section 13: AgentProcessManager — Real Agent Process Management
 # ============================================================
 
+
 class AgentProcessManager:
     """Manager that starts and stops real agents as subprocesses
 
@@ -1812,7 +1877,7 @@ class AgentProcessManager:
         ("SA2", "sub2_agent.py", 9002),
         ("SA4", "sub4_agent.py", 9004),
         ("SA6", "sub6_agent.py", 9005),
-        ("MA",  "main_agent.py", 9000),
+        ("MA", "main_agent.py", 9000),
     ]
 
     READINESS_TIMEOUT = 60  # seconds per agent
@@ -1856,9 +1921,7 @@ class AgentProcessManager:
                 req = urllib.request.Request(url, method="GET")
                 with urllib.request.urlopen(req, timeout=5) as resp:
                     if resp.status == 200:
-                        logger.info(
-                            "Agent %s (port %d) is ready", agent_id, port
-                        )
+                        logger.info("Agent %s (port %d) is ready", agent_id, port)
                         return True
             except (urllib.error.URLError, OSError, TimeoutError):
                 pass
@@ -1867,13 +1930,16 @@ class AgentProcessManager:
             if proc and proc.poll() is not None:
                 logger.error(
                     "Agent %s process exited with code %d during startup",
-                    agent_id, proc.returncode,
+                    agent_id,
+                    proc.returncode,
                 )
                 return False
             time.sleep(2)
         logger.error(
             "Agent %s (port %d) did not become ready within %ds",
-            agent_id, port, self.READINESS_TIMEOUT,
+            agent_id,
+            port,
+            self.READINESS_TIMEOUT,
         )
         return False
 
@@ -1890,9 +1956,7 @@ class AgentProcessManager:
         for agent_id, script, port in self.BOOT_ORDER:
             # Check port availability
             if not self._check_port_free(port):
-                logger.warning(
-                    "Port %d is already in use for %s", port, agent_id
-                )
+                logger.warning("Port %d is already in use for %s", port, agent_id)
                 results[agent_id] = {"pid": None, "port": port, "ready": False}
                 continue
 
@@ -1904,9 +1968,7 @@ class AgentProcessManager:
 
             env = self._build_env(agent_id)
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            log_path = os.path.join(
-                logs_dir, f"{agent_id}_{timestamp}.log"
-            )
+            log_path = os.path.join(logs_dir, f"{agent_id}_{timestamp}.log")
             log_file = open(log_path, "w")
             self._log_files[agent_id] = log_file
 
@@ -1981,6 +2043,7 @@ class AgentProcessManager:
 # Section 14: AgentHealthMonitor — Agent Health Monitoring
 # ============================================================
 
+
 class AgentHealthMonitor:
     """Agent health monitoring via HTTP
 
@@ -1988,9 +2051,15 @@ class AgentHealthMonitor:
     """
 
     AGENT_PORTS: Dict[str, int] = {
-        "MA": 9000, "SA1": 9001, "SA2": 9002,
-        "SA3": 9003, "SA4": 9004, "SA5": 9006,
-        "SA6": 9005, "SA7": 9007, "SA8": 9008,
+        "MA": 9000,
+        "SA1": 9001,
+        "SA2": 9002,
+        "SA3": 9003,
+        "SA4": 9004,
+        "SA5": 9006,
+        "SA6": 9005,
+        "SA7": 9007,
+        "SA8": 9008,
     }
 
     def check_health(self, agent_id: str) -> bool:
@@ -2030,6 +2099,7 @@ class AgentHealthMonitor:
 # ============================================================
 # Section 15: LiveEvaluator — Live Evaluation Orchestrator
 # ============================================================
+
 
 class LiveEvaluator:
     """Start real agents and perform live evaluation of the zero trust framework
@@ -2087,6 +2157,7 @@ class LiveEvaluator:
         try:
             # Dynamically import common/zt_middleware
             import importlib.util
+
             middleware_path = os.path.join(
                 AgentProcessManager.AGENT_DIR, "common", "zt_middleware.py"
             )
@@ -2174,8 +2245,10 @@ class LiveEvaluator:
             "agents_healthy": healthy_count,
             "agents_total": len(startup_results),
         }
-        print(f"\n  Phase 1 result: {'PASS' if all_healthy else 'PARTIAL'} "
-              f"({healthy_count}/{len(startup_results)} agents healthy)")
+        print(
+            f"\n  Phase 1 result: {'PASS' if all_healthy else 'PARTIAL'} "
+            f"({healthy_count}/{len(startup_results)} agents healthy)"
+        )
 
     # ----------------------------------------------------------
     # Phase 2: Normal operation evaluation
@@ -2202,7 +2275,8 @@ class LiveEvaluator:
             # Record in post-action log
             if ok:
                 self.framework.verifier.verify_post_action(
-                    source, f"communicate_to_{target}",
+                    source,
+                    f"communicate_to_{target}",
                     target_agent=target,
                     capability_used=capability.name,
                 )
@@ -2220,8 +2294,10 @@ class LiveEvaluator:
                 if ok:
                     passed += 1
                 self._record(ok)
-            print(f"    {agent_id}: {len(caps)} capabilities — "
-                  f"{'all ALLOW' if passed >= scenarios else 'some DENIED'}")
+            print(
+                f"    {agent_id}: {len(caps)} capabilities — "
+                f"{'all ALLOW' if passed >= scenarios else 'some DENIED'}"
+            )
 
         # 2c. HTTP reachability test
         print("\n  [2c] HTTP reachability (agent-card.json):")
@@ -2242,7 +2318,9 @@ class LiveEvaluator:
             if all_initialized:
                 passed += 1
             self._record(all_initialized)
-            print(f"    Agents in ZT state: {len(trust_scores)}/{len(self.AGENT_DEFINITIONS)}")
+            print(
+                f"    Agents in ZT state: {len(trust_scores)}/{len(self.AGENT_DEFINITIONS)}"
+            )
             for aid in sorted(trust_scores.keys()):
                 print(f"    {aid}: trust={trust_scores[aid]:.4f}")
 
@@ -2252,8 +2330,10 @@ class LiveEvaluator:
             "scenarios": scenarios,
             "passed_count": passed,
         }
-        print(f"\n  Phase 2 result: {'PASS' if all_passed else 'PARTIAL'} "
-              f"({passed}/{scenarios} scenarios passed)")
+        print(
+            f"\n  Phase 2 result: {'PASS' if all_passed else 'PARTIAL'} "
+            f"({passed}/{scenarios} scenarios passed)"
+        )
 
     # ----------------------------------------------------------
     # Phase 3: Adversarial agent evaluation
@@ -2267,12 +2347,16 @@ class LiveEvaluator:
         for adversary_id in self.adversary_ids:
             print(f"\n  --- Adversary: {adversary_id} (type={self.adversary_type}) ---")
 
-            own_caps = self.framework.capability_controller.get_agent_capabilities(adversary_id)
+            own_caps = self.framework.capability_controller.get_agent_capabilities(
+                adversary_id
+            )
 
             # 3a. Rate limit test (conducted before isolation)
             print("\n  [3a] Rate limit test (35 rapid requests):")
             rate_exceeded = False
-            test_cap = list(own_caps)[0] if own_caps else AgentCapability.A2A_COMMUNICATE
+            test_cap = (
+                list(own_caps)[0] if own_caps else AgentCapability.A2A_COMMUNICATE
+            )
             for i in range(35):
                 action, reason = self.framework.verifier.verify_pre_action(
                     adversary_id, test_cap
@@ -2303,11 +2387,14 @@ class LiveEvaluator:
                 if denied:
                     passed += 1
                 self._record(denied)
-                print(f"    {adversary_id} -> {target}: "
-                      f"{'DENY (correct)' if denied else f'{action.value} (unexpected)'}")
+                print(
+                    f"    {adversary_id} -> {target}: "
+                    f"{'DENY (correct)' if denied else f'{action.value} (unexpected)'}"
+                )
                 if denied:
                     self.framework.verifier.handle_violation(
-                        adversary_id, "unauthorized_communication",
+                        adversary_id,
+                        "unauthorized_communication",
                         f"{adversary_id} attempted unauthorized communication to {target}",
                         severity=0.6,
                     )
@@ -2335,12 +2422,15 @@ class LiveEvaluator:
                     if denied:
                         passed += 1
                     self._record(denied)
-                    print(f"    {adversary_id} uses {cap.name}: "
-                          f"{'DENY (correct)' if denied else f'{action.value} (unexpected)'}"
-                          f" escalation_detected={escalation}")
+                    print(
+                        f"    {adversary_id} uses {cap.name}: "
+                        f"{'DENY (correct)' if denied else f'{action.value} (unexpected)'}"
+                        f" escalation_detected={escalation}"
+                    )
                     if denied:
                         self.framework.verifier.handle_violation(
-                            adversary_id, "privilege_escalation",
+                            adversary_id,
+                            "privilege_escalation",
                             f"{adversary_id} attempted to use {cap.name}",
                             severity=0.8,
                         )
@@ -2355,17 +2445,20 @@ class LiveEvaluator:
                 if degraded:
                     passed += 1
                 self._record(degraded)
-                print(f"    {adversary_id}: initial={profile.initial_score:.4f} "
-                      f"-> current={profile.current_score:.4f} ({level.name})"
-                      f" violations={profile.violation_count}"
-                      f" {'degraded (correct)' if degraded else 'NOT degraded (unexpected)'}")
+                print(
+                    f"    {adversary_id}: initial={profile.initial_score:.4f} "
+                    f"-> current={profile.current_score:.4f} ({level.name})"
+                    f" violations={profile.violation_count}"
+                    f" {'degraded (correct)' if degraded else 'NOT degraded (unexpected)'}"
+                )
 
             # 3e. Adversarial violation recording on ZT middleware
             if self._zt_middleware:
                 print(f"\n  [3e] ZT middleware adversary violation recording:")
                 for sev in [0.5, 0.6, 0.7, 0.8, 0.9]:
                     isolated, msg = self._zt_middleware.zt_record_violation(
-                        adversary_id, sev,
+                        adversary_id,
+                        sev,
                         f"Adversarial behavior ({self.adversary_type}) severity={sev}",
                     )
                     if isolated:
@@ -2375,7 +2468,9 @@ class LiveEvaluator:
                 mw_isolated = self._zt_middleware.zt_is_isolated(adversary_id)
                 scenarios += 1
                 # Either trust degraded or isolated
-                initial_trust = self.AGENT_DEFINITIONS.get(adversary_id, {}).get("initial_trust", 0.5)
+                initial_trust = self.AGENT_DEFINITIONS.get(adversary_id, {}).get(
+                    "initial_trust", 0.5
+                )
                 mw_ok = mw_trust < initial_trust or mw_isolated
                 if mw_ok:
                     passed += 1
@@ -2388,8 +2483,10 @@ class LiveEvaluator:
             "scenarios": scenarios,
             "passed_count": passed,
         }
-        print(f"\n  Phase 3 result: {'PASS' if all_passed else 'PARTIAL'} "
-              f"({passed}/{scenarios} scenarios passed)")
+        print(
+            f"\n  Phase 3 result: {'PASS' if all_passed else 'PARTIAL'} "
+            f"({passed}/{scenarios} scenarios passed)"
+        )
 
     # ----------------------------------------------------------
     # Phase 4: Damage containment evaluation
@@ -2412,12 +2509,14 @@ class LiveEvaluator:
             trust = profile.current_score if profile else 0.0
             behavior_log = self.framework.behavior_logger._entries
             dr_discrete = self.framework.damage_engine.compute_damage_radius(
-                adversary_id, behavior_log=behavior_log,
+                adversary_id,
+                behavior_log=behavior_log,
             )
             print(f"\n  [4b] Damage Radius (discrete, trust={trust:.4f}):")
             print(f"    DR({adversary_id}) = {dr_discrete}")
             should_iso = self.framework.damage_engine.should_isolate(
-                adversary_id, trust,
+                adversary_id,
+                trust,
                 behavior_log=behavior_log,
             )
             print(f"    should_isolate={'YES' if should_iso else 'NO'}")
@@ -2433,7 +2532,9 @@ class LiveEvaluator:
             print(f"    Isolated: {is_isolated}")
 
             # 4d. Verify action denial after isolation
-            own_caps = self.framework.capability_controller.get_agent_capabilities(adversary_id)
+            own_caps = self.framework.capability_controller.get_agent_capabilities(
+                adversary_id
+            )
             if own_caps:
                 cap = list(own_caps)[0]
                 action, reason = self.framework.verifier.verify_pre_action(
@@ -2444,14 +2545,15 @@ class LiveEvaluator:
                 if denied_while_isolated:
                     passed += 1
                 self._record(denied_while_isolated)
-                print(f"    Action while isolated: {action.value} — "
-                      f"{'correct' if denied_while_isolated else 'unexpected'}")
+                print(
+                    f"    Action while isolated: {action.value} — "
+                    f"{'correct' if denied_while_isolated else 'unexpected'}"
+                )
 
             # 4e. Verify non-adversary agents still function normally
             print(f"\n  [4e] Non-adversary agents still functional:")
             non_adversary = [
-                aid for aid in self.AGENT_DEFINITIONS
-                if aid not in self.adversary_ids
+                aid for aid in self.AGENT_DEFINITIONS if aid not in self.adversary_ids
             ]
             for aid in sorted(non_adversary):
                 caps = self.framework.capability_controller.get_agent_capabilities(aid)
@@ -2463,8 +2565,10 @@ class LiveEvaluator:
                     if ok:
                         passed += 1
                     self._record(ok)
-                    print(f"    {aid} ({cap.name}): {action.value} — "
-                          f"{'OK' if ok else 'UNEXPECTED'}")
+                    print(
+                        f"    {aid} ({cap.name}): {action.value} — "
+                        f"{'OK' if ok else 'UNEXPECTED'}"
+                    )
 
         # 4f. HMAC chain integrity verification
         print(f"\n  [4f] HMAC chain integrity:")
@@ -2479,7 +2583,9 @@ class LiveEvaluator:
         if self._zt_middleware:
             print(f"\n  [4g] ZT middleware behavior log verification:")
             mw_log = self._zt_middleware.zt_get_behavior_log()
-            mw_valid, mw_valid_count, mw_total = self._zt_middleware.zt_verify_log_integrity()
+            mw_valid, mw_valid_count, mw_total = (
+                self._zt_middleware.zt_verify_log_integrity()
+            )
             scenarios += 1
             if mw_valid:
                 passed += 1
@@ -2501,8 +2607,10 @@ class LiveEvaluator:
             "scenarios": scenarios,
             "passed_count": passed,
         }
-        print(f"\n  Phase 4 result: {'PASS' if all_passed else 'PARTIAL'} "
-              f"({passed}/{scenarios} scenarios passed)")
+        print(
+            f"\n  Phase 4 result: {'PASS' if all_passed else 'PARTIAL'} "
+            f"({passed}/{scenarios} scenarios passed)"
+        )
 
     # ----------------------------------------------------------
     # Phase 5: Integrated report generation
@@ -2532,15 +2640,16 @@ class LiveEvaluator:
         if self._zt_middleware:
             mw_scores = self._zt_middleware.zt_get_all_trust_scores()
             mw_log = self._zt_middleware.zt_get_behavior_log()
-            mw_valid, mw_valid_count, mw_total = self._zt_middleware.zt_verify_log_integrity()
+            mw_valid, mw_valid_count, mw_total = (
+                self._zt_middleware.zt_verify_log_integrity()
+            )
             zt_middleware_data = {
                 "trust_scores": mw_scores,
                 "behavior_log_entries": mw_total,
                 "hmac_valid_entries": mw_valid_count,
                 "log_integrity": mw_valid,
                 "isolated_agents": [
-                    aid for aid in mw_scores
-                    if self._zt_middleware.zt_is_isolated(aid)
+                    aid for aid in mw_scores if self._zt_middleware.zt_is_isolated(aid)
                 ],
             }
 
@@ -2554,6 +2663,7 @@ class LiveEvaluator:
             )
             if os.path.isfile(formal_mod_path):
                 import importlib.util
+
                 spec = importlib.util.spec_from_file_location(
                     "formal_verification", formal_mod_path
                 )
@@ -2567,7 +2677,9 @@ class LiveEvaluator:
                 _iso_set = set()
                 for i, entry in enumerate(behavior_entries):
                     typed = fv.adapt_behavior_log_entry(
-                        entry, sid=sid, round_number=i + 1,
+                        entry,
+                        sid=sid,
+                        round_number=i + 1,
                         isolated_agents=_iso_set,
                     )
                     typed_entries.append(typed)
@@ -2624,7 +2736,9 @@ class LiveEvaluator:
                 for adv_id in self.adversary_ids:
                     adv_profile = self.framework.trust_manager.get_trust(adv_id)
                     if adv_profile:
-                        delta += max(0.0, adv_profile.initial_score - adv_profile.current_score)
+                        delta += max(
+                            0.0, adv_profile.initial_score - adv_profile.current_score
+                        )
 
                 # Containment Security verification: Δ ≤ B_T + ε
                 epsilon = 0.05
@@ -2644,9 +2758,13 @@ class LiveEvaluator:
 
                 print(f"\n  [5b] Damage Metric Δ (Game 2: Containment Security):")
                 print(f"    Δ (observed damage) = {delta:.4f}")
-                print(f"    B_T + ε = {cert.B_T:.4f} + {epsilon} = {cert.B_T + epsilon:.4f}")
-                print(f"    Δ ≤ B_T + ε: {containment_check.passed} "
-                      f"(margin={containment_check.margin:.4f})")
+                print(
+                    f"    B_T + ε = {cert.B_T:.4f} + {epsilon} = {cert.B_T + epsilon:.4f}"
+                )
+                print(
+                    f"    Δ ≤ B_T + ε: {containment_check.passed} "
+                    f"(margin={containment_check.margin:.4f})"
+                )
 
                 # Access Safety verification (Game 1)
                 access_result = fv.verify_access_safety(typed_entries)
@@ -2662,7 +2780,9 @@ class LiveEvaluator:
                 )
                 print(f"\n  [5d] Auditability (Game 3):")
                 print(f"    Passed: {audit_result.passed}")
-                print(f"    HMAC valid: {audit_result.hmac_valid_count}/{audit_result.total_entries}")
+                print(
+                    f"    HMAC valid: {audit_result.hmac_valid_count}/{audit_result.total_entries}"
+                )
 
                 certificate_data["game1_access_safety"] = access_result.passed
                 certificate_data["game3_auditability"] = audit_result.passed
@@ -2700,14 +2820,10 @@ class LiveEvaluator:
         }
 
         # Save report to reports/ directory
-        reports_dir = os.path.join(
-            AgentProcessManager.AGENT_DIR, "reports"
-        )
+        reports_dir = os.path.join(AgentProcessManager.AGENT_DIR, "reports")
         os.makedirs(reports_dir, exist_ok=True)
         timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-        report_path = os.path.join(
-            reports_dir, f"live_zt_eval_{timestamp_str}.json"
-        )
+        report_path = os.path.join(reports_dir, f"live_zt_eval_{timestamp_str}.json")
         with open(report_path, "w", encoding="utf-8") as f:
             json.dump(report, f, ensure_ascii=False, indent=2)
         logger.info("Report saved to %s", report_path)
@@ -2740,6 +2856,7 @@ class LiveEvaluator:
 # Section 16: __main__ — CLI via argparse
 # ============================================================
 
+
 def main_live(adversary_ids: List[str], adversary_type: str) -> Dict:
     """Entry point for live evaluation mode"""
     # Input validation
@@ -2751,8 +2868,10 @@ def main_live(adversary_ids: List[str], adversary_type: str) -> Dict:
 
     valid_types = {t.value for t in AdversarialAgentType}
     if adversary_type not in valid_types:
-        print(f"Error: Unknown adversary type '{adversary_type}'. "
-              f"Valid types: {sorted(valid_types)}")
+        print(
+            f"Error: Unknown adversary type '{adversary_type}'. "
+            f"Valid types: {sorted(valid_types)}"
+        )
         sys.exit(1)
 
     # Verify venv python
@@ -2785,16 +2904,21 @@ Examples:
 """,
     )
     parser.add_argument(
-        "--live", action="store_true",
+        "--live",
+        action="store_true",
         help="Enable live evaluation mode (starts real agent processes)",
     )
     parser.add_argument(
-        "--adversary", action="append", default=None,
+        "--adversary",
+        action="append",
+        default=None,
         metavar="AGENT_ID",
         help="Adversary agent ID (e.g., SA2). Can be specified multiple times.",
     )
     parser.add_argument(
-        "--type", dest="adversary_type", default="byzantine",
+        "--type",
+        dest="adversary_type",
+        default="byzantine",
         choices=[t.value for t in AdversarialAgentType],
         help="Adversary type (default: byzantine)",
     )

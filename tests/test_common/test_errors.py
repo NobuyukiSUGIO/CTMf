@@ -1,17 +1,19 @@
 """
 Unit tests for common/errors.py
 """
+
 import pytest
+
 from common.errors import (
+    A2ACommunicationError,
     AgentBaseError,
+    ConfigurationError,
+    ErrorResponse,
     NmapError,
     NmapNotFoundError,
     NmapTimeoutError,
-    A2ACommunicationError,
     ScanTimeoutError,
     ValidationError,
-    ConfigurationError,
-    ErrorResponse,
 )
 
 

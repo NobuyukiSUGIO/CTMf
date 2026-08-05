@@ -6,8 +6,8 @@ Cache Statistics Module
 Records and analyzes cache hit rates and performance metrics.
 """
 
-import os
 import json
+import os
 import threading
 from datetime import datetime
 from typing import Dict, Optional
@@ -102,7 +102,11 @@ class CacheStats:
 
     def _get_average_response_time_unlocked(self) -> float:
         """Get the average response time (no lock, internal use)"""
-        return self.total_response_time_ms / self.request_count if self.request_count > 0 else 0.0
+        return (
+            self.total_response_time_ms / self.request_count
+            if self.request_count > 0
+            else 0.0
+        )
 
     def get_hit_rate(self) -> float:
         """
@@ -151,18 +155,26 @@ class CacheStats:
                     "misses": self.misses,
                     "total_requests": self.request_count,
                     "hit_rate": round(self._get_hit_rate_unlocked() * 100, 2),
-                    "average_response_time_ms": round(self._get_average_response_time_unlocked(), 2),
+                    "average_response_time_ms": round(
+                        self._get_average_response_time_unlocked(), 2
+                    ),
                 },
                 "categories": {
                     category: {
                         "hits": stats["hits"],
                         "misses": stats["misses"],
                         "total_requests": stats["hits"] + stats["misses"],
-                        "hit_rate": round(self._get_category_hit_rate_unlocked(category) * 100, 2),
+                        "hit_rate": round(
+                            self._get_category_hit_rate_unlocked(category) * 100, 2
+                        ),
                         "average_response_time_ms": round(
-                            stats["total_response_time_ms"] / (stats["hits"] + stats["misses"])
-                            if (stats["hits"] + stats["misses"]) > 0 else 0.0,
-                            2
+                            (
+                                stats["total_response_time_ms"]
+                                / (stats["hits"] + stats["misses"])
+                                if (stats["hits"] + stats["misses"]) > 0
+                                else 0.0
+                            ),
+                            2,
                         ),
                     }
                     for category, stats in self.category_stats.items()

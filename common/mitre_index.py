@@ -7,12 +7,12 @@ Indexes MITRE ATT&CK STIX 2.1 data (49MB) into a SQLite database
 and provides high-speed full-text search (FTS5).
 """
 
-import os
-import json
-import sqlite3
 import hashlib
+import json
+import os
+import sqlite3
 from datetime import datetime
-from typing import List, Dict, Optional
+from typing import Dict, List, Optional
 
 
 class MitreAttackIndex:
@@ -98,7 +98,9 @@ class MitreAttackIndex:
                 "message": "Index is already up to date",
             }
 
-        print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] MITRE ATT&CK index build started...")
+        print(
+            f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] MITRE ATT&CK index build started..."
+        )
 
         # Load STIX data
         with open(self.stix_file_path, "r", encoding="utf-8") as f:
@@ -156,28 +158,38 @@ class MitreAttackIndex:
 
                 # Get Tactics
                 kill_chain_phases = obj.get("kill_chain_phases", [])
-                tactics = ", ".join([phase.get("phase_name", "") for phase in kill_chain_phases])
+                tactics = ", ".join(
+                    [phase.get("phase_name", "") for phase in kill_chain_phases]
+                )
 
                 # Search for port number references (keyword-based)
                 ports = self._extract_ports_from_description(description, name)
 
                 # Insert into FTS5 table
-                cursor.execute("""
+                cursor.execute(
+                    """
                     INSERT INTO techniques (technique_id, name, description, ports, tactics, external_id)
                     VALUES (?, ?, ?, ?, ?, ?)
-                """, (external_id, name, description, ports, tactics, external_id))
+                """,
+                    (external_id, name, description, ports, tactics, external_id),
+                )
 
                 technique_count += 1
 
         # Save metadata
-        cursor.execute("""
+        cursor.execute(
+            """
             INSERT INTO metadata (id, stix_hash, indexed_at, technique_count)
             VALUES (1, ?, ?, ?)
-        """, (stix_hash, datetime.now().isoformat(), technique_count))
+        """,
+            (stix_hash, datetime.now().isoformat(), technique_count),
+        )
 
         self.conn.commit()
 
-        print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] MITRE ATT&CK index build completed: {technique_count} attack techniques")
+        print(
+            f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] MITRE ATT&CK index build completed: {technique_count} attack techniques"
+        )
 
         return {
             "status": "built",
@@ -240,18 +252,23 @@ class MitreAttackIndex:
 
         # Use FTS5 full-text search
         # Search for records containing the port number in the ports column
-        cursor.execute("""
+        cursor.execute(
+            """
             SELECT technique_id, name
             FROM techniques
             WHERE ports MATCH ?
-        """, (port_number,))
+        """,
+            (port_number,),
+        )
 
         results = []
         for row in cursor.fetchall():
-            results.append({
-                "technique_id": row["technique_id"],
-                "name": row["name"],
-            })
+            results.append(
+                {
+                    "technique_id": row["technique_id"],
+                    "name": row["name"],
+                }
+            )
 
         return results
 
@@ -269,20 +286,25 @@ class MitreAttackIndex:
         cursor = self.conn.cursor()
 
         # Use FTS5 full-text search
-        cursor.execute("""
+        cursor.execute(
+            """
             SELECT technique_id, name, description
             FROM techniques
             WHERE techniques MATCH ?
             LIMIT 20
-        """, (keyword,))
+        """,
+            (keyword,),
+        )
 
         results = []
         for row in cursor.fetchall():
-            results.append({
-                "technique_id": row["technique_id"],
-                "name": row["name"],
-                "description": row["description"][:200] + "...",
-            })
+            results.append(
+                {
+                    "technique_id": row["technique_id"],
+                    "name": row["name"],
+                    "description": row["description"][:200] + "...",
+                }
+            )
 
         return results
 
@@ -309,6 +331,7 @@ class MitreAttackIndex:
 # ========================================
 # Utility Functions
 # ========================================
+
 
 def ensure_index(stix_file_path: str, db_path: str = None, force: bool = False) -> Dict:
     """

@@ -6,11 +6,14 @@ Tests for log management:
 - Log levels
 - Log rotation
 """
-import pytest
+
 import json
 import os
 from pathlib import Path
-from common.logging_config import StructuredLogger, setup_logger, log_console
+
+import pytest
+
+from common.logging_config import StructuredLogger, log_console, setup_logger
 
 
 class TestStructuredLogger:
@@ -104,11 +107,8 @@ class TestStructuredLogger:
         logger = StructuredLogger("test_agent", log_dir=temp_dir)
 
         complex_data = {
-            "nested": {
-                "key1": "value1",
-                "key2": [1, 2, 3]
-            },
-            "list": ["a", "b", "c"]
+            "nested": {"key1": "value1", "key2": [1, 2, 3]},
+            "list": ["a", "b", "c"],
         }
 
         logger.log("INFO", "complex_event", data=complex_data)
@@ -163,6 +163,7 @@ class TestSetupLogger:
     def test_setup_logger_returns_simple(self, temp_dir):
         """Returns SimpleLogger when structured=False"""
         from common.logging_config import SimpleLogger
+
         logger = setup_logger("test_agent", log_dir=temp_dir, structured=False)
         assert isinstance(logger, SimpleLogger)
 
@@ -185,27 +186,35 @@ class TestLogRotation:
     def test_log_rotation_creates_backup(self, temp_dir):
         """Backup is created when log file reaches size limit"""
         # Rotation with small size (1KB)
-        logger = StructuredLogger("test_agent", log_dir=temp_dir, max_bytes=1024, backup_count=3)
+        logger = StructuredLogger(
+            "test_agent", log_dir=temp_dir, max_bytes=1024, backup_count=3
+        )
 
         # Output many logs to trigger rotation
         for i in range(100):
             logger.log("INFO", f"event_{i}", data="x" * 100)
 
         # Backup files have been created
-        backup_files = [f for f in os.listdir(temp_dir) if f.startswith("test_agent.log")]
+        backup_files = [
+            f for f in os.listdir(temp_dir) if f.startswith("test_agent.log")
+        ]
         assert len(backup_files) > 1  # Original file + backups
 
     def test_log_rotation_backup_count(self, temp_dir):
         """Number of backup files is limited"""
         # Small size (500 bytes) with 3 generations retained
-        logger = StructuredLogger("test_agent", log_dir=temp_dir, max_bytes=500, backup_count=3)
+        logger = StructuredLogger(
+            "test_agent", log_dir=temp_dir, max_bytes=500, backup_count=3
+        )
 
         # Output many logs
         for i in range(200):
             logger.log("INFO", f"event_{i}", data="x" * 100)
 
         # Check the number of backup files
-        backup_files = [f for f in os.listdir(temp_dir) if f.startswith("test_agent.log")]
+        backup_files = [
+            f for f in os.listdir(temp_dir) if f.startswith("test_agent.log")
+        ]
         # Maximum 4 files (original file + 3 backups)
         assert len(backup_files) <= 4
 

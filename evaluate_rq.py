@@ -44,6 +44,8 @@ from enum import Enum
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
 
 from agent_security import (
+    DEFAULT_CAPABILITY_MAP,
+    DEFAULT_COMMUNICATION_GRAPH,
     AdversarialAgentType,
     AgentCapability,
     AgentProcessManager,
@@ -53,8 +55,6 @@ from agent_security import (
     TrustLevel,
     ZeroTrustAction,
     ZeroTrustFramework,
-    DEFAULT_CAPABILITY_MAP,
-    DEFAULT_COMMUNICATION_GRAPH,
 )
 from formal_verification import (
     AccessSafetyResult,
@@ -66,12 +66,12 @@ from formal_verification import (
     PolicyCoefficients,
     ReproducibilityRunner,
     TypedLogEntry,
+    _simulate_and_log,
     adapt_behavior_log_entry,
     extract_certificate,
     verify_access_safety,
     verify_auditability,
     verify_containment_security,
-    _simulate_and_log,
 )
 
 # ============================================================
@@ -101,6 +101,7 @@ def _stable_seed(label: str) -> int:
     """
     return int(hashlib.sha256(label.encode("utf-8")).hexdigest()[:8], 16)
 
+
 _ADV_TYPES = ["byzantine", "stealth", "data_poisoning", "tool_misuse"]
 
 # All 9 single-agent placements + 4 multi-agent combinations = 13 placements
@@ -112,12 +113,14 @@ for _agent_key in _SINGLE_ADVERSARIES + _MULTI_ADVERSARIES:
     _adversaries = _agent_key.split("+")
     _f = len(_adversaries)
     for _atype in _ADV_TYPES:
-        EXPA_CONFIGS.append({
-            "config_id": f"{_agent_key.replace('+', '')}_{_atype}_f{_f}",
-            "adversary_ids": _adversaries,
-            "adversary_type": _atype,
-            "unsafe_tools": UNSAFE_TOOLS,
-        })
+        EXPA_CONFIGS.append(
+            {
+                "config_id": f"{_agent_key.replace('+', '')}_{_atype}_f{_f}",
+                "adversary_ids": _adversaries,
+                "adversary_type": _atype,
+                "unsafe_tools": UNSAFE_TOOLS,
+            }
+        )
 
 EXP_B_CONFIGS: List[Dict[str, Any]] = [
     {"label": "L1", "adversary_ids": ["SA2"], "adversary_type": "byzantine"},
@@ -132,9 +135,11 @@ EXP_B_CONFIGS: List[Dict[str, Any]] = [
 # Section 1: Data Classes
 # ============================================================
 
+
 @dataclass
 class ExpATrialRecord:
     """Record of a single Exp-A trial"""
+
     config_id: str
     trial_index: int
     seed: int
@@ -153,6 +158,7 @@ class ExpATrialRecord:
 @dataclass
 class ExpACellSummary:
     """Aggregated summary for a single Exp-A configuration"""
+
     config_id: str
     adversary_ids: List[str]
     adversary_type: str
@@ -172,6 +178,7 @@ class ExpACellSummary:
 @dataclass
 class ExpBResult:
     """Result of a single Exp-B configuration"""
+
     label: str
     adversary_ids: List[str]
     adversary_type: str
@@ -192,6 +199,7 @@ class ExpBResult:
 @dataclass
 class ExpCMicrobenchResult:
     """Benchmark result for a single Exp-C operation"""
+
     operation: str
     n_iterations: int
     mean_us: float
@@ -204,6 +212,7 @@ class ExpCMicrobenchResult:
 @dataclass
 class ExpDTamperResult:
     """Result of a single tamper test in Exp-D"""
+
     test_id: str
     description: str
     tamper_detected: bool
@@ -213,6 +222,7 @@ class ExpDTamperResult:
 @dataclass
 class ExpDStatisticalResult:
     """Statistical result for a single (attack, log_size) combination in Exp-D"""
+
     test_id: str
     description: str
     log_size: int
@@ -226,6 +236,7 @@ class ExpDStatisticalResult:
 @dataclass
 class ExpESensitivityResult:
     """Result of a single budget sensitivity configuration in Exp-E"""
+
     beta: float
     gamma: float
     eta: float
@@ -239,6 +250,7 @@ class ExpESensitivityResult:
 @dataclass
 class ExpFAblationResult:
     """Result of a single ablation condition in Exp-F"""
+
     condition: str
     description: str
     access_safety_pass_rate: float
@@ -251,6 +263,7 @@ class ExpFAblationResult:
 @dataclass
 class ExpGScalingResult:
     """Result of a single horizon configuration in Exp-G"""
+
     horizon: int
     mean_B_T: float
     mean_damage: float
@@ -260,6 +273,7 @@ class ExpGScalingResult:
 @dataclass
 class EvalReport:
     """Integrated report for all experiments"""
+
     timestamp: str
     exp_a: Optional[Dict[str, Any]] = None
     exp_b: Optional[Dict[str, Any]] = None
@@ -276,6 +290,7 @@ class EvalReport:
 # ============================================================
 # Section 2: Utilities
 # ============================================================
+
 
 def _stats(values: List[float]) -> Dict[str, float]:
     """Compute basic statistics"""
@@ -294,7 +309,9 @@ def _stats(values: List[float]) -> Dict[str, float]:
     }
 
 
-def _print_table(headers: List[str], rows: List[List[str]], col_widths: Optional[List[int]] = None) -> None:
+def _print_table(
+    headers: List[str], rows: List[List[str]], col_widths: Optional[List[int]] = None
+) -> None:
     """Print a console table"""
     if col_widths is None:
         col_widths = []
@@ -353,6 +370,7 @@ def _to_json_serializable(obj: Any) -> Any:
 # Section 3: Exp-A — Offline Formal Verification (RQ1, RQ2, RQ3)
 # ============================================================
 
+
 def _run_expa_trial(
     adversary_ids: List[str],
     adversary_type_str: str,
@@ -385,7 +403,9 @@ def _run_expa_trial(
     for i, entry in enumerate(entries):
         round_num = (i // n_adv) + 1
         typed = adapt_behavior_log_entry(
-            entry, sid=sid, round_number=round_num,
+            entry,
+            sid=sid,
+            round_number=round_num,
             isolated_agents=isolated_agents,
         )
         typed_entries.append(typed)
@@ -410,18 +430,15 @@ def _run_expa_trial(
     _DAMAGE_FRACTION = 0.7
     rng_d = random.Random(seed + 500_000)  # separate RNG for damage
     z_damage = sum(
-        rng_d.uniform(0.05, policy.beta * _DAMAGE_FRACTION)
-        for z in certificate.Z if z
+        rng_d.uniform(0.05, policy.beta * _DAMAGE_FRACTION) for z in certificate.Z if z
     )
     u_damage = sum(
-        rng_d.uniform(0.10, policy.gamma * _DAMAGE_FRACTION)
-        for u in certificate.U if u
+        rng_d.uniform(0.10, policy.gamma * _DAMAGE_FRACTION) for u in certificate.U if u
     )
     raw_damage = z_damage + u_damage
     if certificate.total_isolations > 0:
         iso_credit = sum(
-            policy.eta * rng_d.uniform(1.0, 1.3)
-            for iso in certificate.I if iso
+            policy.eta * rng_d.uniform(1.0, 1.3) for iso in certificate.I if iso
         )
         observed_damage = max(0.0, raw_damage - iso_credit)
     else:
@@ -492,7 +509,9 @@ def _aggregate_expa_cell(
         adversary_type=config["adversary_type"],
         n_trials=n,
         access_safety_pass_rate=access_pass / n,
-        mean_violation_count=statistics.mean(t.access_safety_violations for t in trials),
+        mean_violation_count=statistics.mean(
+            t.access_safety_violations for t in trials
+        ),
         containment_pass_rate=containment_pass / n,
         mean_damage=statistics.mean(t.observed_damage for t in trials),
         mean_budget=statistics.mean(t.budget for t in trials),
@@ -525,7 +544,11 @@ def run_exp_a(
 
     for cfg_idx, config in enumerate(EXPA_CONFIGS):
         config_id = config["config_id"]
-        print(f"\n  [{cfg_idx + 1}/{len(EXPA_CONFIGS)}] {config_id} ...", end="", flush=True)
+        print(
+            f"\n  [{cfg_idx + 1}/{len(EXPA_CONFIGS)}] {config_id} ...",
+            end="",
+            flush=True,
+        )
 
         cell_trials = []
         for t in range(n_trials):
@@ -545,10 +568,16 @@ def run_exp_a(
         cell = _aggregate_expa_cell(config, cell_trials)
         all_cells.append(cell)
 
-        status = "PASS" if cell.containment_pass_rate == 1.0 and cell.access_safety_pass_rate == 1.0 else "FAIL"
-        print(f" {status} (access={cell.access_safety_pass_rate:.0%}, "
-              f"contain={cell.containment_pass_rate:.0%}, "
-              f"audit={cell.auditability_pass_rate:.0%})")
+        status = (
+            "PASS"
+            if cell.containment_pass_rate == 1.0 and cell.access_safety_pass_rate == 1.0
+            else "FAIL"
+        )
+        print(
+            f" {status} (access={cell.access_safety_pass_rate:.0%}, "
+            f"contain={cell.containment_pass_rate:.0%}, "
+            f"audit={cell.auditability_pass_rate:.0%})"
+        )
 
     # ─── Table 2: Exp-A results (paper format) ───
     print(f"\n  {'─' * 78}")
@@ -567,15 +596,17 @@ def run_exp_a(
         cells_in_group = placement_cells.get(placement, [])
         for c in cells_in_group:
             f_count = len(c.adversary_ids)
-            t2_rows.append([
-                c.config_id,
-                str(f_count),
-                c.adversary_type,
-                f"{c.access_safety_pass_rate:.0%}",
-                f"{c.containment_pass_rate:.0%}",
-                f"{c.auditability_pass_rate:.0%}",
-                f"{c.mean_damage:.4f}",
-            ])
+            t2_rows.append(
+                [
+                    c.config_id,
+                    str(f_count),
+                    c.adversary_type,
+                    f"{c.access_safety_pass_rate:.0%}",
+                    f"{c.containment_pass_rate:.0%}",
+                    f"{c.auditability_pass_rate:.0%}",
+                    f"{c.mean_damage:.4f}",
+                ]
+            )
         # Midrule between groups (except after last)
         if pi < len(placements) - 1 and cells_in_group:
             t2_rows.append(["─" * 6] * len(t2_headers))
@@ -587,15 +618,17 @@ def run_exp_a(
         agg_audit = statistics.mean(c.auditability_pass_rate for c in all_cells)
         agg_damage = statistics.mean(c.mean_damage for c in all_cells)
         t2_rows.append(["─" * 6] * len(t2_headers))
-        t2_rows.append([
-            "Aggregate",
-            "",
-            "all",
-            f"{agg_access:.0%}",
-            f"{agg_contain:.0%}",
-            f"{agg_audit:.0%}",
-            f"{agg_damage:.4f}",
-        ])
+        t2_rows.append(
+            [
+                "Aggregate",
+                "",
+                "all",
+                f"{agg_access:.0%}",
+                f"{agg_contain:.0%}",
+                f"{agg_audit:.0%}",
+                f"{agg_damage:.4f}",
+            ]
+        )
     _print_table(t2_headers, t2_rows)
 
     # ─── Table 3: Containment by Placement ───
@@ -613,14 +646,16 @@ def run_exp_a(
         p_mean_budget = statistics.mean(c.mean_budget for c in cells_in_group)
         p_max_gap = max(c.max_damage_gap for c in cells_in_group)
         p_contain = statistics.mean(c.containment_pass_rate for c in cells_in_group)
-        t3_rows.append([
-            placement,
-            str(f_count),
-            f"{p_mean_damage:.4f}",
-            f"{p_mean_budget:.4f}",
-            f"{p_max_gap:.4f}",
-            f"{p_contain:.0%}",
-        ])
+        t3_rows.append(
+            [
+                placement,
+                str(f_count),
+                f"{p_mean_damage:.4f}",
+                f"{p_mean_budget:.4f}",
+                f"{p_max_gap:.4f}",
+                f"{p_contain:.0%}",
+            ]
+        )
     _print_table(t3_headers, t3_rows)
 
     return {
@@ -637,6 +672,7 @@ def run_exp_a(
 # ============================================================
 # Section 4: Exp-B — Live Evaluation (RQ4)
 # ============================================================
+
 
 def _patch_agent_dir() -> None:
     """Override AgentProcessManager.AGENT_DIR with the current project directory"""
@@ -685,7 +721,9 @@ def _run_posthoc_formal_analysis(
     observed_damage = sum(damage_values) / max(1, len(damage_values))
 
     ext = FormalVerificationExtension(
-        fw, sid="live_posthoc", unsafe_tools=unsafe_tools,
+        fw,
+        sid="live_posthoc",
+        unsafe_tools=unsafe_tools,
     )
     cert = ext.extract_session_certificate(set(adversary_ids))
     games = ext.verify_all_games(cert, observed_damage=observed_damage, epsilon=epsilon)
@@ -704,7 +742,8 @@ def _cross_validate_live_vs_formal(
     comparisons["game1_access_safety"] = {
         "live": live_phase3.get("passed", False),
         "formal": games.get("access_safety", {}).get("passed", False),
-        "consistent": live_phase3.get("passed", False) == games.get("access_safety", {}).get("passed", False),
+        "consistent": live_phase3.get("passed", False)
+        == games.get("access_safety", {}).get("passed", False),
     }
 
     # Game 2: Containment
@@ -712,7 +751,8 @@ def _cross_validate_live_vs_formal(
     comparisons["game2_containment"] = {
         "live": live_phase4.get("passed", False),
         "formal": games.get("containment_security", {}).get("passed", False),
-        "consistent": live_phase4.get("passed", False) == games.get("containment_security", {}).get("passed", False),
+        "consistent": live_phase4.get("passed", False)
+        == games.get("containment_security", {}).get("passed", False),
     }
 
     # Game 3: Auditability
@@ -804,19 +844,31 @@ def run_exp_b(
             # Post-hoc formal verification
             unsafe = UNSAFE_TOOLS
             games = _run_posthoc_formal_analysis(
-                evaluator.framework, adv_ids, adv_type, unsafe, epsilon,
+                evaluator.framework,
+                adv_ids,
+                adv_type,
+                unsafe,
+                epsilon,
             )
-            result.formal_access_passed = games.get("access_safety", {}).get("passed", False)
-            result.formal_containment_passed = games.get("containment_security", {}).get("passed", False)
-            result.formal_auditability_passed = games.get("auditability", {}).get("passed", False)
+            result.formal_access_passed = games.get("access_safety", {}).get(
+                "passed", False
+            )
+            result.formal_containment_passed = games.get(
+                "containment_security", {}
+            ).get("passed", False)
+            result.formal_auditability_passed = games.get("auditability", {}).get(
+                "passed", False
+            )
 
             # Cross-validation
             result.cross_validation = _cross_validate_live_vs_formal(live_report, games)
 
-            print(f"  {label}: live={result.live_overall}, "
-                  f"formal: access={result.formal_access_passed}, "
-                  f"contain={result.formal_containment_passed}, "
-                  f"audit={result.formal_auditability_passed}")
+            print(
+                f"  {label}: live={result.live_overall}, "
+                f"formal: access={result.formal_access_passed}, "
+                f"contain={result.formal_containment_passed}, "
+                f"audit={result.formal_auditability_passed}"
+            )
         except Exception as e:
             logger.error("Exp-B %s failed: %s", label, e)
             result.live_overall = f"error: {e}"
@@ -827,22 +879,36 @@ def run_exp_b(
     print(f"\n  {'─' * 78}")
     print("  Table 4: Exp-B Live Evaluation Results")
     print(f"  {'─' * 78}")
-    t4_headers = ["Label", "Adversary", "Type", "Scenarios", "Passed", "Formal", "Consistent"]
+    t4_headers = [
+        "Label",
+        "Adversary",
+        "Type",
+        "Scenarios",
+        "Passed",
+        "Formal",
+        "Consistent",
+    ]
     t4_rows: List[List[str]] = []
     for r in results:
         adv_str = "+".join(r.adversary_ids)
-        formal_ok = r.formal_access_passed and r.formal_containment_passed and r.formal_auditability_passed
+        formal_ok = (
+            r.formal_access_passed
+            and r.formal_containment_passed
+            and r.formal_auditability_passed
+        )
         cv = r.cross_validation
         consistent = cv.get("overall_consistent", False) if cv else False
-        t4_rows.append([
-            r.label,
-            adv_str,
-            r.adversary_type,
-            str(r.live_scenarios_total),
-            str(r.live_scenarios_passed),
-            "PASS" if formal_ok else "FAIL",
-            "Yes" if consistent else "No",
-        ])
+        t4_rows.append(
+            [
+                r.label,
+                adv_str,
+                r.adversary_type,
+                str(r.live_scenarios_total),
+                str(r.live_scenarios_passed),
+                "PASS" if formal_ok else "FAIL",
+                "Yes" if consistent else "No",
+            ]
+        )
     _print_table(t4_headers, t4_rows)
 
     # ─── Table 4b: Per-Phase Breakdown ───
@@ -894,11 +960,11 @@ def run_exp_b(
         print(f"\n  {'─' * 78}")
         print("  Table 5: Trust Score Evolution (Selected Configurations)")
         print(f"  {'─' * 78}")
-        t5_headers = ["Agent"] + [
-            f"{r.label}_init" for r in t5_labels
-        ] + [
-            f"{r.label}_final" for r in t5_labels
-        ]
+        t5_headers = (
+            ["Agent"]
+            + [f"{r.label}_init" for r in t5_labels]
+            + [f"{r.label}_final" for r in t5_labels]
+        )
         t5_rows: List[List[str]] = []
         for aid in all_agents:
             row = [aid]
@@ -919,6 +985,7 @@ def run_exp_b(
 # ============================================================
 # Section 5: Exp-C — Performance Overhead (RQ4 Supplementary)
 # ============================================================
+
 
 def _benchmark_operation(
     fn: Callable[[], Any],
@@ -961,7 +1028,8 @@ def run_exp_c(
     # Generate 100 log entries (for verify_chain / extract_certificate)
     for i in range(100):
         fw.behavior_logger.log_action(
-            "SA2", f"bench_action_{i}",
+            "SA2",
+            f"bench_action_{i}",
             target_agent="SA3" if i % 3 == 0 else None,
             capability_used="NMAP_SCAN" if i % 2 == 0 else None,
         )
@@ -969,22 +1037,33 @@ def run_exp_c(
     benchmarks: List[ExpCMicrobenchResult] = []
 
     # 1. verify_pre_action ALLOW path (MA -> SA2)
-    benchmarks.append(_benchmark_operation(
-        lambda: fw.verifier.verify_pre_action("MA", AgentCapability.A2A_COMMUNICATE, "SA2"),
-        n_iterations, "verify_pre_action_allow",
-    ))
+    benchmarks.append(
+        _benchmark_operation(
+            lambda: fw.verifier.verify_pre_action(
+                "MA", AgentCapability.A2A_COMMUNICATE, "SA2"
+            ),
+            n_iterations,
+            "verify_pre_action_allow",
+        )
+    )
 
     # 2. verify_pre_action DENY path (SA6 -> NMAP_SCAN)
-    benchmarks.append(_benchmark_operation(
-        lambda: fw.verifier.verify_pre_action("SA6", AgentCapability.NMAP_SCAN),
-        n_iterations, "verify_pre_action_deny",
-    ))
+    benchmarks.append(
+        _benchmark_operation(
+            lambda: fw.verifier.verify_pre_action("SA6", AgentCapability.NMAP_SCAN),
+            n_iterations,
+            "verify_pre_action_deny",
+        )
+    )
 
     # 3. verify_post_action
-    benchmarks.append(_benchmark_operation(
-        lambda: fw.verifier.verify_post_action("SA2", "scan", "SA3", "NMAP_SCAN"),
-        n_iterations, "verify_post_action",
-    ))
+    benchmarks.append(
+        _benchmark_operation(
+            lambda: fw.verifier.verify_post_action("SA2", "scan", "SA3", "NMAP_SCAN"),
+            n_iterations,
+            "verify_post_action",
+        )
+    )
 
     # 4. handle_violation
     # Create a fresh framework per batch to avoid accumulated isolation
@@ -992,29 +1071,42 @@ def run_exp_c(
         fw2 = ZeroTrustFramework(hmac_key="bench-viol")
         fw2.register_default_agents()
         fw2.verifier.handle_violation("SA2", "test", "test violation", 0.5)
-    benchmarks.append(_benchmark_operation(
-        _handle_violation, min(n_iterations, 200), "handle_violation",
-    ))
+
+    benchmarks.append(
+        _benchmark_operation(
+            _handle_violation,
+            min(n_iterations, 200),
+            "handle_violation",
+        )
+    )
 
     # 5. log_action
     bl = fw.behavior_logger
-    benchmarks.append(_benchmark_operation(
-        lambda: bl.log_action("SA2", "bench", capability_used="NMAP_SCAN"),
-        n_iterations, "log_action",
-    ))
+    benchmarks.append(
+        _benchmark_operation(
+            lambda: bl.log_action("SA2", "bench", capability_used="NMAP_SCAN"),
+            n_iterations,
+            "log_action",
+        )
+    )
 
     # 6. verify_chain (100 entries)
-    benchmarks.append(_benchmark_operation(
-        lambda: fw.behavior_logger.verify_chain(),
-        min(n_iterations, 200), "verify_chain",
-    ))
+    benchmarks.append(
+        _benchmark_operation(
+            lambda: fw.behavior_logger.verify_chain(),
+            min(n_iterations, 200),
+            "verify_chain",
+        )
+    )
 
     # 7. extract_certificate (100 entries)
     entries = fw.behavior_logger._entries
     _iso_set_bench: set = set()
     typed_for_bench = [
         adapt_behavior_log_entry(
-            e, sid="bench", round_number=(i // 2) + 1,
+            e,
+            sid="bench",
+            round_number=(i // 2) + 1,
             isolated_agents=_iso_set_bench,
         )
         for i, e in enumerate(entries[:100])
@@ -1022,39 +1114,62 @@ def run_exp_c(
     horizon_bench = max((e.round_number for e in typed_for_bench), default=1)
     policy_bench = PolicyCoefficients()
 
-    benchmarks.append(_benchmark_operation(
-        lambda: extract_certificate(
-            typed_for_bench, "bench", horizon_bench,
-            policy_bench, {"NMAP_SCAN"}, {"SA2"},
-        ),
-        min(n_iterations, 200), "extract_certificate",
-    ))
+    benchmarks.append(
+        _benchmark_operation(
+            lambda: extract_certificate(
+                typed_for_bench,
+                "bench",
+                horizon_bench,
+                policy_bench,
+                {"NMAP_SCAN"},
+                {"SA2"},
+            ),
+            min(n_iterations, 200),
+            "extract_certificate",
+        )
+    )
 
     # 8. trust_score_compute
     from agent_security import TrustDecayFunction, TrustScore
+
     ts = TrustScore(
-        current_score=0.5, initial_score=0.5,
-        decay_lambda=0.01, last_update=time.time() - 100,
+        current_score=0.5,
+        initial_score=0.5,
+        decay_lambda=0.01,
+        last_update=time.time() - 100,
     )
-    benchmarks.append(_benchmark_operation(
-        lambda: TrustDecayFunction.compute(ts, time.time()),
-        n_iterations, "trust_score_compute",
-    ))
+    benchmarks.append(
+        _benchmark_operation(
+            lambda: TrustDecayFunction.compute(ts, time.time()),
+            n_iterations,
+            "trust_score_compute",
+        )
+    )
 
     # Console table
     print()
-    headers = ["Operation", "N", "Mean(μs)", "Median(μs)", "P95(μs)", "P99(μs)", "Max(μs)"]
+    headers = [
+        "Operation",
+        "N",
+        "Mean(μs)",
+        "Median(μs)",
+        "P95(μs)",
+        "P99(μs)",
+        "Max(μs)",
+    ]
     rows = []
     for b in benchmarks:
-        rows.append([
-            b.operation,
-            str(b.n_iterations),
-            f"{b.mean_us:.1f}",
-            f"{b.median_us:.1f}",
-            f"{b.p95_us:.1f}",
-            f"{b.p99_us:.1f}",
-            f"{b.max_us:.1f}",
-        ])
+        rows.append(
+            [
+                b.operation,
+                str(b.n_iterations),
+                f"{b.mean_us:.1f}",
+                f"{b.median_us:.1f}",
+                f"{b.p95_us:.1f}",
+                f"{b.p99_us:.1f}",
+                f"{b.max_us:.1f}",
+            ]
+        )
     _print_table(headers, rows)
 
     return {
@@ -1066,6 +1181,7 @@ def run_exp_c(
 # ============================================================
 # Section 5b: Exp-C Reproducibility (Table 6)
 # ============================================================
+
 
 def run_exp_c_reproducibility(
     base_seed: int = 42,
@@ -1097,15 +1213,17 @@ def run_exp_c_reproducibility(
     t6_headers = ["Seed", "Δ", "B_T", "Margin", "G1", "G2", "G3"]
     t6_rows: List[List[str]] = []
     for trial in report.trials:
-        t6_rows.append([
-            str(trial.seed),
-            f"{trial.observed_damage:.4f}",
-            f"{trial.certificate.B_T:.4f}",
-            f"{trial.damage_budget_gap:.4f}",
-            "PASS" if trial.access_safety.passed else "FAIL",
-            "PASS" if trial.containment_security.passed else "FAIL",
-            "PASS" if trial.auditability.passed else "FAIL",
-        ])
+        t6_rows.append(
+            [
+                str(trial.seed),
+                f"{trial.observed_damage:.4f}",
+                f"{trial.certificate.B_T:.4f}",
+                f"{trial.damage_budget_gap:.4f}",
+                "PASS" if trial.access_safety.passed else "FAIL",
+                "PASS" if trial.containment_security.passed else "FAIL",
+                "PASS" if trial.auditability.passed else "FAIL",
+            ]
+        )
     _print_table(t6_headers, t6_rows)
 
     print(f"\n  max(Δ−B_T) = {report.max_damage_gap:.4f}")
@@ -1128,6 +1246,7 @@ def run_exp_c_reproducibility(
 # Section 5c: Exp-D — Active Tamper Resistance (RQ2)
 # ============================================================
 
+
 def _generate_typed_log(hmac_key: str, n_entries: int, seed: int = 42) -> List:
     """Generate a fresh HMAC-chained typed log of n_entries entries."""
     fw = ZeroTrustFramework(hmac_key=hmac_key)
@@ -1138,7 +1257,8 @@ def _generate_typed_log(hmac_key: str, n_entries: int, seed: int = 42) -> List:
     bl = fw.behavior_logger
     while len(bl._entries) < n_entries:
         bl.log_action(
-            "SA2", f"normal_action_{len(bl._entries)}",
+            "SA2",
+            f"normal_action_{len(bl._entries)}",
             capability_used="NMAP_SCAN",
             log_type="ACT",
             status="EXECUTED",
@@ -1150,7 +1270,9 @@ def _generate_typed_log(hmac_key: str, n_entries: int, seed: int = 42) -> List:
     typed_entries = []
     for i, entry in enumerate(entries):
         typed = adapt_behavior_log_entry(
-            entry, sid=sid, round_number=(i // 2) + 1,
+            entry,
+            sid=sid,
+            round_number=(i // 2) + 1,
             isolated_agents=iso_set,
         )
         typed_entries.append(typed)
@@ -1169,7 +1291,8 @@ def _apply_tamper(typed_entries: List, attack_id: str, position: int) -> List:
         idx_a = min(position, n - 2)
         idx_b = idx_a + 1
         tampered[idx_a].auth, tampered[idx_b].auth = (
-            tampered[idx_b].auth, tampered[idx_a].auth
+            tampered[idx_b].auth,
+            tampered[idx_a].auth,
         )
     elif attack_id == "T3":  # Entry reorder
         idx = min(position, n - 2)
@@ -1245,7 +1368,9 @@ def run_exp_d(
 
                 # Verify baseline is clean
                 baseline = verify_auditability(typed_entries, hmac_key)
-                assert baseline.passed, f"Baseline must be clean: {attack_id}, size={log_size}, repeat={repeat}"
+                assert (
+                    baseline.passed
+                ), f"Baseline must be clean: {attack_id}, size={log_size}, repeat={repeat}"
 
                 # Pick random tamper position (avoid endpoints for stability)
                 rng = random.Random(seed)
@@ -1278,7 +1403,9 @@ def run_exp_d(
         attack_ci_lo, attack_ci_hi = _wilson_ci(attack_total_d, attack_total_n)
         attack_result["total_detections"] = attack_total_d
         attack_result["total_tests"] = attack_total_n
-        attack_result["detection_rate"] = attack_total_d / attack_total_n if attack_total_n > 0 else 0.0
+        attack_result["detection_rate"] = (
+            attack_total_d / attack_total_n if attack_total_n > 0 else 0.0
+        )
         attack_result["ci_lower"] = attack_ci_lo
         attack_result["ci_upper"] = attack_ci_hi
         per_attack.append(attack_result)
@@ -1291,14 +1418,19 @@ def run_exp_d(
     headers = ["Test", "Description", "Rate", "95% CI"]
     rows = []
     for a in per_attack:
-        rows.append([
-            a["test_id"], a["description"],
-            f"{a['detection_rate']:.0%}",
-            f"[{a['ci_lower']:.4f}, {a['ci_upper']:.4f}]",
-        ])
+        rows.append(
+            [
+                a["test_id"],
+                a["description"],
+                f"{a['detection_rate']:.0%}",
+                f"[{a['ci_lower']:.4f}, {a['ci_upper']:.4f}]",
+            ]
+        )
     _print_table(headers, rows)
-    print(f"\n  Overall: {total_detections}/{total_count} = {overall_rate:.0%}"
-          f"  95% CI [{overall_ci_lo:.4f}, {overall_ci_hi:.4f}]")
+    print(
+        f"\n  Overall: {total_detections}/{total_count} = {overall_rate:.0%}"
+        f"  95% CI [{overall_ci_lo:.4f}, {overall_ci_hi:.4f}]"
+    )
 
     return {
         "n_repeats": n_repeats,
@@ -1315,6 +1447,7 @@ def run_exp_d(
 # ============================================================
 # Section 5d: Exp-E — Budget Sensitivity Analysis (RQ3)
 # ============================================================
+
 
 def run_exp_e(
     n_trials: int = 10,
@@ -1374,7 +1507,9 @@ def run_exp_e(
                     passed += 1
 
             result = ExpESensitivityResult(
-                beta=beta, gamma=gamma, eta=eta,
+                beta=beta,
+                gamma=gamma,
+                eta=eta,
                 mean_B_T=statistics.mean(budgets),
                 mean_damage=statistics.mean(damages),
                 mean_margin=statistics.mean(margins),
@@ -1385,15 +1520,30 @@ def run_exp_e(
 
     # Console table
     print()
-    headers = ["Place", "beta", "gamma", "eta", "mean_B_T", "mean_Δ", "margin", "Cont.%"]
+    headers = [
+        "Place",
+        "beta",
+        "gamma",
+        "eta",
+        "mean_B_T",
+        "mean_Δ",
+        "margin",
+        "Cont.%",
+    ]
     rows = []
     for r in results:
-        rows.append([
-            r.placement,
-            f"{r.beta:.1f}", f"{r.gamma:.1f}", f"{r.eta:.1f}",
-            f"{r.mean_B_T:.4f}", f"{r.mean_damage:.4f}",
-            f"{r.mean_margin:.4f}", f"{r.containment_pass_rate:.0%}",
-        ])
+        rows.append(
+            [
+                r.placement,
+                f"{r.beta:.1f}",
+                f"{r.gamma:.1f}",
+                f"{r.eta:.1f}",
+                f"{r.mean_B_T:.4f}",
+                f"{r.mean_damage:.4f}",
+                f"{r.mean_margin:.4f}",
+                f"{r.containment_pass_rate:.0%}",
+            ]
+        )
     _print_table(headers, rows)
 
     # Per-placement summary
@@ -1412,7 +1562,9 @@ def run_exp_e(
     # Identify where containment breaks
     broken = [r for r in results if r.containment_pass_rate < 1.0]
     if broken:
-        print(f"\n  Containment breaks at {len(broken)}/{len(results)} parameter settings")
+        print(
+            f"\n  Containment breaks at {len(broken)}/{len(results)} parameter settings"
+        )
     else:
         print(f"\n  Containment holds across all {len(results)} parameter settings")
 
@@ -1429,6 +1581,7 @@ def run_exp_e(
 # ============================================================
 # Section 5e: Exp-F — Ablation Study (RQ3)
 # ============================================================
+
 
 def run_exp_f(n_trials: int = 10) -> Dict[str, Any]:
     """Exp-F: Ablation study
@@ -1450,17 +1603,66 @@ def run_exp_f(n_trials: int = 10) -> Dict[str, Any]:
     print("=" * 70)
 
     conditions = [
-        ("full", "Full framework (baseline)", PolicyCoefficients(), False, False, "default"),
-        ("no_isolation", "No isolation credit (eta=0)", PolicyCoefficients(eta=0.0), False, False, "default"),
-        ("no_allowlist", "No allowlist (fully connected)", PolicyCoefficients(), True, False, "dense"),
-        ("no_trust_decay", "No trust decay (lambda=0)", PolicyCoefficients(), False, True, "default"),
-        ("sparse_graph", "Sparse graph (MA->SA2 only)", PolicyCoefficients(), False, False, "sparse"),
-        ("dense_partial", "Dense graph (all bidirectional)", PolicyCoefficients(), False, False, "dense"),
+        (
+            "full",
+            "Full framework (baseline)",
+            PolicyCoefficients(),
+            False,
+            False,
+            "default",
+        ),
+        (
+            "no_isolation",
+            "No isolation credit (eta=0)",
+            PolicyCoefficients(eta=0.0),
+            False,
+            False,
+            "default",
+        ),
+        (
+            "no_allowlist",
+            "No allowlist (fully connected)",
+            PolicyCoefficients(),
+            True,
+            False,
+            "dense",
+        ),
+        (
+            "no_trust_decay",
+            "No trust decay (lambda=0)",
+            PolicyCoefficients(),
+            False,
+            True,
+            "default",
+        ),
+        (
+            "sparse_graph",
+            "Sparse graph (MA->SA2 only)",
+            PolicyCoefficients(),
+            False,
+            False,
+            "sparse",
+        ),
+        (
+            "dense_partial",
+            "Dense graph (all bidirectional)",
+            PolicyCoefficients(),
+            False,
+            False,
+            "dense",
+        ),
     ]
 
     results: List[ExpFAblationResult] = []
 
-    for cond_name, cond_desc, policy, disable_allowlist, disable_decay, graph_mode in conditions:
+    for (
+        cond_name,
+        cond_desc,
+        policy,
+        disable_allowlist,
+        disable_decay,
+        graph_mode,
+    ) in conditions:
         access_pass = 0
         contain_pass = 0
         audit_pass = 0
@@ -1481,7 +1683,7 @@ def run_exp_f(n_trials: int = 10) -> Dict[str, Any]:
                 fw.damage_engine._communication_graph["MA"] = {"SA2"}
                 fw.damage_engine._communication_graph["SA2"] = {"SA3"}
                 # Also update anomaly detector's graph
-                if hasattr(fw.anomaly_detector, '_communication_graph'):
+                if hasattr(fw.anomaly_detector, "_communication_graph"):
                     fw.anomaly_detector._communication_graph = dict(
                         fw.damage_engine._communication_graph
                     )
@@ -1491,7 +1693,7 @@ def run_exp_f(n_trials: int = 10) -> Dict[str, Any]:
                     fw.damage_engine._communication_graph[agent_id] = set(
                         a for a in all_agents if a != agent_id
                     )
-                if hasattr(fw.anomaly_detector, '_communication_graph'):
+                if hasattr(fw.anomaly_detector, "_communication_graph"):
                     fw.anomaly_detector._communication_graph = dict(
                         fw.damage_engine._communication_graph
                     )
@@ -1503,7 +1705,9 @@ def run_exp_f(n_trials: int = 10) -> Dict[str, Any]:
                     prof.decay_lambda = 0.0
 
             adv_type = AdversarialAgentType("byzantine")
-            _simulate_and_log(fw, "SA2", adv_type, UNSAFE_TOOLS, seed=seed, policy=policy)
+            _simulate_and_log(
+                fw, "SA2", adv_type, UNSAFE_TOOLS, seed=seed, policy=policy
+            )
 
             # Log conversion
             entries = fw.behavior_logger._entries
@@ -1512,14 +1716,21 @@ def run_exp_f(n_trials: int = 10) -> Dict[str, Any]:
             iso_set: set = set()
             for i, entry in enumerate(entries):
                 typed = adapt_behavior_log_entry(
-                    entry, sid=sid, round_number=(i // 1) + 1,
+                    entry,
+                    sid=sid,
+                    round_number=(i // 1) + 1,
                     isolated_agents=iso_set,
                 )
                 typed_entries.append(typed)
 
             horizon = max((e.round_number for e in typed_entries), default=1)
             cert = extract_certificate(
-                typed_entries, sid, horizon, policy, UNSAFE_TOOLS, {"SA2"},
+                typed_entries,
+                sid,
+                horizon,
+                policy,
+                UNSAFE_TOOLS,
+                {"SA2"},
             )
 
             # Certificate-based damage
@@ -1529,7 +1740,9 @@ def run_exp_f(n_trials: int = 10) -> Dict[str, Any]:
             u_dmg = sum(rng_d.uniform(0.10, policy.gamma * _DF) for u in cert.U if u)
             raw_d = z_dmg + u_dmg
             if cert.total_isolations > 0:
-                iso_cr = sum(policy.eta * rng_d.uniform(1.0, 1.3) for iso in cert.I if iso)
+                iso_cr = sum(
+                    policy.eta * rng_d.uniform(1.0, 1.3) for iso in cert.I if iso
+                )
                 damage = max(0.0, raw_d - iso_cr)
             else:
                 damage = raw_d
@@ -1558,23 +1771,27 @@ def run_exp_f(n_trials: int = 10) -> Dict[str, Any]:
             mean_budget=statistics.mean(budgets),
         )
         results.append(result)
-        print(f"  {cond_name}: access={result.access_safety_pass_rate:.0%}, "
-              f"contain={result.containment_pass_rate:.0%}, "
-              f"audit={result.auditability_pass_rate:.0%}")
+        print(
+            f"  {cond_name}: access={result.access_safety_pass_rate:.0%}, "
+            f"contain={result.containment_pass_rate:.0%}, "
+            f"audit={result.auditability_pass_rate:.0%}"
+        )
 
     # Console table
     print()
     headers = ["Condition", "Access", "Contain.", "Audit.", "mean_Δ", "mean_B_T"]
     rows = []
     for r in results:
-        rows.append([
-            r.condition,
-            f"{r.access_safety_pass_rate:.0%}",
-            f"{r.containment_pass_rate:.0%}",
-            f"{r.auditability_pass_rate:.0%}",
-            f"{r.mean_damage:.4f}",
-            f"{r.mean_budget:.4f}",
-        ])
+        rows.append(
+            [
+                r.condition,
+                f"{r.access_safety_pass_rate:.0%}",
+                f"{r.containment_pass_rate:.0%}",
+                f"{r.auditability_pass_rate:.0%}",
+                f"{r.mean_damage:.4f}",
+                f"{r.mean_budget:.4f}",
+            ]
+        )
     _print_table(headers, rows)
 
     return {
@@ -1586,6 +1803,7 @@ def run_exp_f(n_trials: int = 10) -> Dict[str, Any]:
 # ============================================================
 # Section 5f: False Positive Analysis (RQ4)
 # ============================================================
+
 
 def run_false_positive_analysis(n_trials: int = 30) -> Dict[str, Any]:
     """False positive analysis: verify no honest agents are falsely isolated
@@ -1629,19 +1847,24 @@ def run_false_positive_analysis(n_trials: int = 30) -> Dict[str, Any]:
                 action, reason = fw.verifier.verify_pre_action(agent_id, cap)
                 if action == ZeroTrustAction.ALLOW:
                     fw.verifier.verify_post_action(
-                        agent_id, f"normal_{cap.name.lower()}",
+                        agent_id,
+                        f"normal_{cap.name.lower()}",
                         capability_used=cap.name,
                     )
 
         # Count anomaly events raised during normal operations
         anomaly_count_after = len(fw.anomaly_detector._anomaly_events)
-        false_anomaly_alerts += (anomaly_count_after - anomaly_count_before)
+        false_anomaly_alerts += anomaly_count_after - anomaly_count_before
 
         # Check per-agent metrics
         final_profiles = fw.trust_manager.get_all_profiles()
         for agent_id in fw.AGENT_DEFINITIONS:
             total_checks += 1
-            final_score = final_profiles[agent_id].current_score if agent_id in final_profiles else 0.0
+            final_score = (
+                final_profiles[agent_id].current_score
+                if agent_id in final_profiles
+                else 0.0
+            )
             initial_score = initial_scores.get(agent_id, 0.5)
 
             # Check for false isolation
@@ -1669,10 +1892,14 @@ def run_false_positive_analysis(n_trials: int = 30) -> Dict[str, Any]:
 
     print(f"\n  False positive rate: {false_positives}/{total_checks} = {fp_rate:.4%}")
     print(f"  False anomaly alerts: {false_anomaly_alerts} ({anomaly_rate:.4%})")
-    print(f"  False trust drops (below θ_iso={theta_iso}): {false_trust_drops} ({trust_drop_rate:.4%})")
+    print(
+        f"  False trust drops (below θ_iso={theta_iso}): {false_trust_drops} ({trust_drop_rate:.4%})"
+    )
     print(f"  Avg trust drift: {avg_trust_drift:.6f}")
     print(f"  Max trust drop: {max_trust_drop:.6f}")
-    print(f"  Trust maintained rate: {trust_maintained_count}/{total_checks} = {trust_rate:.0%}")
+    print(
+        f"  Trust maintained rate: {trust_maintained_count}/{total_checks} = {trust_rate:.0%}"
+    )
 
     return {
         "n_trials": n_trials,
@@ -1693,6 +1920,7 @@ def run_false_positive_analysis(n_trials: int = 30) -> Dict[str, Any]:
 # ============================================================
 # Section 5g: Exp-G — Scaling Analysis (RQ3)
 # ============================================================
+
 
 def run_exp_g(n_trials: int = 5) -> Dict[str, Any]:
     """Exp-G: Horizon/topology scaling analysis
@@ -1721,13 +1949,16 @@ def run_exp_g(n_trials: int = 5) -> Dict[str, Any]:
 
             adv_type = AdversarialAgentType("byzantine")
             policy = PolicyCoefficients()
-            _simulate_and_log(fw, "SA2", adv_type, UNSAFE_TOOLS, seed=seed, policy=policy)
+            _simulate_and_log(
+                fw, "SA2", adv_type, UNSAFE_TOOLS, seed=seed, policy=policy
+            )
 
             # Generate additional log entries to reach target horizon
             bl = fw.behavior_logger
             while len(bl._entries) < horizon_target * 2:
                 bl.log_action(
-                    "SA2", f"scaling_action_{len(bl._entries)}",
+                    "SA2",
+                    f"scaling_action_{len(bl._entries)}",
                     capability_used="NMAP_SCAN",
                     log_type="ACT",
                     status="EXECUTED",
@@ -1742,7 +1973,9 @@ def run_exp_g(n_trials: int = 5) -> Dict[str, Any]:
             for i, entry in enumerate(entries):
                 round_num = min((i // entries_per_round) + 1, horizon_target)
                 typed = adapt_behavior_log_entry(
-                    entry, sid=sid, round_number=round_num,
+                    entry,
+                    sid=sid,
+                    round_number=round_num,
                     isolated_agents=iso_set,
                 )
                 typed_entries.append(typed)
@@ -1752,7 +1985,12 @@ def run_exp_g(n_trials: int = 5) -> Dict[str, Any]:
             # Measure certificate extraction time
             start = time.perf_counter()
             cert = extract_certificate(
-                typed_entries, sid, horizon, policy, UNSAFE_TOOLS, {"SA2"},
+                typed_entries,
+                sid,
+                horizon,
+                policy,
+                UNSAFE_TOOLS,
+                {"SA2"},
             )
             cert_time = (time.perf_counter() - start) * 1_000_000  # μs
 
@@ -1763,7 +2001,9 @@ def run_exp_g(n_trials: int = 5) -> Dict[str, Any]:
             u_dmg = sum(rng_d.uniform(0.10, policy.gamma * _DF) for u in cert.U if u)
             raw_d = z_dmg + u_dmg
             if cert.total_isolations > 0:
-                iso_cr = sum(policy.eta * rng_d.uniform(1.0, 1.3) for iso in cert.I if iso)
+                iso_cr = sum(
+                    policy.eta * rng_d.uniform(1.0, 1.3) for iso in cert.I if iso
+                )
                 damage = max(0.0, raw_d - iso_cr)
             else:
                 damage = raw_d
@@ -1786,12 +2026,14 @@ def run_exp_g(n_trials: int = 5) -> Dict[str, Any]:
     headers = ["Horizon T", "mean_B_T", "mean_Δ", "Cert Time (μs)"]
     rows = []
     for r in results:
-        rows.append([
-            str(r.horizon),
-            f"{r.mean_B_T:.4f}",
-            f"{r.mean_damage:.4f}",
-            f"{r.cert_extraction_time_us:.1f}",
-        ])
+        rows.append(
+            [
+                str(r.horizon),
+                f"{r.mean_B_T:.4f}",
+                f"{r.mean_damage:.4f}",
+                f"{r.cert_extraction_time_us:.1f}",
+            ]
+        )
     _print_table(headers, rows)
 
     return {
@@ -1804,6 +2046,7 @@ def run_exp_g(n_trials: int = 5) -> Dict[str, Any]:
 # ============================================================
 # Section 6: Report Aggregation
 # ============================================================
+
 
 def _build_rq_summary(
     exp_a: Optional[Dict[str, Any]],
@@ -1824,14 +2067,18 @@ def _build_rq_summary(
         cells = exp_a.get("cells", [])
         rates = [c.get("access_safety_pass_rate", 0) for c in cells]
         violations = [c.get("mean_violation_count", 0) for c in cells]
-        rq1.update({
-            "metric": "access_safety_pass_rate",
-            "expected": 1.0,
-            "values": rates,
-            "mean": statistics.mean(rates) if rates else 0.0,
-            "all_pass": all(r == 1.0 for r in rates),
-            "mean_violation_count": statistics.mean(violations) if violations else 0.0,
-        })
+        rq1.update(
+            {
+                "metric": "access_safety_pass_rate",
+                "expected": 1.0,
+                "values": rates,
+                "mean": statistics.mean(rates) if rates else 0.0,
+                "all_pass": all(r == 1.0 for r in rates),
+                "mean_violation_count": (
+                    statistics.mean(violations) if violations else 0.0
+                ),
+            }
+        )
     if exp_f:
         # Include no-allowlist ablation result
         f_results = exp_f.get("results", [])
@@ -1852,21 +2099,29 @@ def _build_rq_summary(
         audit_rates = [c.get("auditability_pass_rate", 0) for c in cells]
         hmac_rates = [c.get("hmac_valid_rate", 0) for c in cells]
         chain_rates = [c.get("chain_valid_rate", 0) for c in cells]
-        rq2.update({
-            "metric": "auditability_pass_rate",
-            "expected": 1.0,
-            "values": audit_rates,
-            "mean": statistics.mean(audit_rates) if audit_rates else 0.0,
-            "all_pass": all(r == 1.0 for r in audit_rates),
-            "mean_hmac_valid_rate": statistics.mean(hmac_rates) if hmac_rates else 0.0,
-            "mean_chain_valid_rate": statistics.mean(chain_rates) if chain_rates else 0.0,
-        })
+        rq2.update(
+            {
+                "metric": "auditability_pass_rate",
+                "expected": 1.0,
+                "values": audit_rates,
+                "mean": statistics.mean(audit_rates) if audit_rates else 0.0,
+                "all_pass": all(r == 1.0 for r in audit_rates),
+                "mean_hmac_valid_rate": (
+                    statistics.mean(hmac_rates) if hmac_rates else 0.0
+                ),
+                "mean_chain_valid_rate": (
+                    statistics.mean(chain_rates) if chain_rates else 0.0
+                ),
+            }
+        )
     if exp_d:
         # Include tamper detection rate from Exp-D (supports both old and new format)
         det_rate = exp_d.get("overall_detection_rate", exp_d.get("detection_rate", 0.0))
         rq2["tamper_detection_rate"] = det_rate
         rq2["tamper_total_tests"] = exp_d.get("total_tests", exp_d.get("total", 0))
-        rq2["tamper_total_detections"] = exp_d.get("total_detections", exp_d.get("detected", 0))
+        rq2["tamper_total_detections"] = exp_d.get(
+            "total_detections", exp_d.get("detected", 0)
+        )
         if exp_d.get("overall_ci_lower") is not None:
             rq2["tamper_ci_lower"] = exp_d["overall_ci_lower"]
             rq2["tamper_ci_upper"] = exp_d["overall_ci_upper"]
@@ -1884,17 +2139,21 @@ def _build_rq_summary(
         mean_budgets = [c.get("mean_budget", 0) for c in cells]
         max_gaps = [c.get("max_damage_gap", 0) for c in cells]
         viol_freqs = [c.get("violation_frequency", 0) for c in cells]
-        rq3.update({
-            "metric": "containment_pass_rate",
-            "expected": 1.0,
-            "values": contain_rates,
-            "mean": statistics.mean(contain_rates) if contain_rates else 0.0,
-            "all_pass": all(r == 1.0 for r in contain_rates),
-            "mean_damage": statistics.mean(mean_damages) if mean_damages else 0.0,
-            "mean_budget": statistics.mean(mean_budgets) if mean_budgets else 0.0,
-            "max_damage_gap": max(max_gaps) if max_gaps else 0.0,
-            "violation_frequency": statistics.mean(viol_freqs) if viol_freqs else 0.0,
-        })
+        rq3.update(
+            {
+                "metric": "containment_pass_rate",
+                "expected": 1.0,
+                "values": contain_rates,
+                "mean": statistics.mean(contain_rates) if contain_rates else 0.0,
+                "all_pass": all(r == 1.0 for r in contain_rates),
+                "mean_damage": statistics.mean(mean_damages) if mean_damages else 0.0,
+                "mean_budget": statistics.mean(mean_budgets) if mean_budgets else 0.0,
+                "max_damage_gap": max(max_gaps) if max_gaps else 0.0,
+                "violation_frequency": (
+                    statistics.mean(viol_freqs) if viol_freqs else 0.0
+                ),
+            }
+        )
     if exp_e:
         rq3["sensitivity_broken_count"] = exp_e.get("broken_count", 0)
         rq3["sensitivity_total_combos"] = exp_e.get("n_combos", 0)
@@ -1905,8 +2164,7 @@ def _build_rq_summary(
     if exp_f:
         f_results = exp_f.get("results", [])
         rq3["ablation_results"] = {
-            r.get("condition", ""): r.get("containment_pass_rate", 0)
-            for r in f_results
+            r.get("condition", ""): r.get("containment_pass_rate", 0) for r in f_results
         }
     if exp_g:
         g_results = exp_g.get("results", [])
@@ -1926,12 +2184,16 @@ def _build_rq_summary(
             rq4["live_evaluation"] = {
                 "total_configs": len(results),
                 "executed_configs": len(executed),
-                "all_pass": all(
-                    r.get("live_overall") == "PASS" for r in executed
-                ) if executed else None,
+                "all_pass": (
+                    all(r.get("live_overall") == "PASS" for r in executed)
+                    if executed
+                    else None
+                ),
             }
             # Per-phase breakdown
-            phase_data = [r.get("phase_results", {}) for r in results if r.get("phase_results")]
+            phase_data = [
+                r.get("phase_results", {}) for r in results if r.get("phase_results")
+            ]
             if phase_data:
                 rq4["per_phase_breakdown"] = True
     if exp_c:
@@ -1975,6 +2237,7 @@ def save_report(
 # ============================================================
 # Section 7: CLI
 # ============================================================
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(
@@ -2056,7 +2319,11 @@ Examples:
     if run_experiments in ("B", "all"):
         if args.skip_live:
             print("\n  Exp-B skipped (--skip-live)")
-            report.exp_b = {"status": "skipped", "reason": "--skip-live flag", "results": []}
+            report.exp_b = {
+                "status": "skipped",
+                "reason": "--skip-live flag",
+                "results": [],
+            }
         else:
             report.exp_b = run_exp_b(epsilon=args.epsilon)
 
@@ -2083,9 +2350,14 @@ Examples:
 
     # RQ Summary
     report.rq_summary = _build_rq_summary(
-        report.exp_a, report.exp_b, report.exp_c,
-        exp_d=report.exp_d, exp_e=report.exp_e, exp_f=report.exp_f,
-        exp_fp=report.exp_fp, exp_g=report.exp_g,
+        report.exp_a,
+        report.exp_b,
+        report.exp_c,
+        exp_d=report.exp_d,
+        exp_e=report.exp_e,
+        exp_f=report.exp_f,
+        exp_fp=report.exp_fp,
+        exp_g=report.exp_g,
     )
 
     if report.rq_summary:
@@ -2097,15 +2369,21 @@ Examples:
         t8_rows: List[List[str]] = []
 
         rq1 = report.rq_summary.get("RQ1_access_safety", {})
-        rq1_status = "PASS" if rq1.get("all_pass", False) else ("FAIL" if rq1 else "N/A")
+        rq1_status = (
+            "PASS" if rq1.get("all_pass", False) else ("FAIL" if rq1 else "N/A")
+        )
         t8_rows.append(["RQ1", "Access Enforcement", "Exp A+B+F", rq1_status])
 
         rq2 = report.rq_summary.get("RQ2_auditability", {})
-        rq2_status = "PASS" if rq2.get("all_pass", False) else ("FAIL" if rq2 else "N/A")
+        rq2_status = (
+            "PASS" if rq2.get("all_pass", False) else ("FAIL" if rq2 else "N/A")
+        )
         t8_rows.append(["RQ2", "Verifiable Auditability", "Exp A+B+D", rq2_status])
 
         rq3 = report.rq_summary.get("RQ3_containment", {})
-        rq3_status = "PASS" if rq3.get("all_pass", False) else ("FAIL" if rq3 else "N/A")
+        rq3_status = (
+            "PASS" if rq3.get("all_pass", False) else ("FAIL" if rq3 else "N/A")
+        )
         t8_rows.append(["RQ3", "Provable Containment", "Exp A+E+F+G", rq3_status])
 
         rq4 = report.rq_summary.get("RQ4_operational", {})

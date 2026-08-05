@@ -8,11 +8,12 @@ Implements JWT (JSON Web Token) based authentication and Role-Based Access Contr
 
 import os
 from datetime import datetime, timedelta
-from typing import Optional, Dict, List
+from typing import Dict, List, Optional
+
+from fastapi import HTTPException, Security
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
-from fastapi import HTTPException, Security
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 # Password hashing context
 # Using argon2 (newer and more secure than bcrypt)
@@ -31,9 +32,14 @@ if not _env_secret and ENVIRONMENT == "production":
 # Allow default value only in development environment (warning displayed at startup)
 if not _env_secret:
     import secrets
+
     _env_secret = secrets.token_hex(32)
-    print("[WARNING] JWT_SECRET_KEY is not set. A temporary secret key has been auto-generated.")
-    print("[WARNING] Tokens will be invalidated on restart. Please set JWT_SECRET_KEY in .env.")
+    print(
+        "[WARNING] JWT_SECRET_KEY is not set. A temporary secret key has been auto-generated."
+    )
+    print(
+        "[WARNING] Tokens will be invalidated on restart. Please set JWT_SECRET_KEY in .env."
+    )
 
 SECRET_KEY = _env_secret
 ALGORITHM = "HS256"
@@ -57,18 +63,18 @@ ROLES = {
     "admin": {
         "name": "Administrator",
         "permissions": ["scan", "view", "manage_users", "configure"],
-        "description": "Administrator with full permissions"
+        "description": "Administrator with full permissions",
     },
     "operator": {
         "name": "Operator",
         "permissions": ["scan", "view"],
-        "description": "Can execute scans and view results"
+        "description": "Can execute scans and view results",
     },
     "viewer": {
         "name": "Viewer",
         "permissions": ["view"],
-        "description": "View only access"
-    }
+        "description": "View only access",
+    },
 }
 
 
@@ -177,7 +183,9 @@ def verify_refresh_token(token: str) -> Dict:
         )
 
 
-def verify_token(credentials: HTTPAuthorizationCredentials = Security(security)) -> Dict:
+def verify_token(
+    credentials: HTTPAuthorizationCredentials = Security(security),
+) -> Dict:
     """
     Verify a JWT token
 
@@ -191,7 +199,9 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Security(security))
         HTTPException: If the token is invalid
     """
     try:
-        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(
+            credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM]
+        )
         username = payload.get("sub")
         role = payload.get("role")
 
@@ -199,7 +209,7 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Security(security))
             raise HTTPException(
                 status_code=401,
                 detail="Invalid token: missing username or role",
-                headers={"WWW-Authenticate": "Bearer"}
+                headers={"WWW-Authenticate": "Bearer"},
             )
 
         return {
@@ -213,7 +223,7 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Security(security))
         raise HTTPException(
             status_code=401,
             detail=f"Invalid token: {str(e)}",
-            headers={"WWW-Authenticate": "Bearer"}
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
 
@@ -253,12 +263,13 @@ def require_permission(required_permission: str):
             # User is already verified
             pass
     """
+
     def decorator(func):
         async def wrapper(user: Dict = Security(verify_token), *args, **kwargs):
             if not check_permission(user, required_permission):
                 raise HTTPException(
                     status_code=403,
-                    detail=f"Permission denied: '{required_permission}' permission required. Your role: {user.get('role')}"
+                    detail=f"Permission denied: '{required_permission}' permission required. Your role: {user.get('role')}",
                 )
 
             return await func(user=user, *args, **kwargs)
@@ -285,12 +296,13 @@ def require_roles(allowed_roles: List[str]):
             # User is already verified
             pass
     """
+
     def decorator(func):
         async def wrapper(user: Dict = Security(verify_token), *args, **kwargs):
             if user.get("role") not in allowed_roles:
                 raise HTTPException(
                     status_code=403,
-                    detail=f"Access denied: role '{user.get('role')}' is not allowed. Required roles: {allowed_roles}"
+                    detail=f"Access denied: role '{user.get('role')}' is not allowed. Required roles: {allowed_roles}",
                 )
 
             return await func(user=user, *args, **kwargs)
@@ -300,7 +312,9 @@ def require_roles(allowed_roles: List[str]):
     return decorator
 
 
-def get_current_user(credentials: HTTPAuthorizationCredentials = Security(security)) -> Dict:
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Security(security),
+) -> Dict:
     """
     Get current user information (FastAPI dependency function)
 

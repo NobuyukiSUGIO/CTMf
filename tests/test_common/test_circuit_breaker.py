@@ -1,8 +1,11 @@
 """
 Unit tests for common/circuit_breaker.py
 """
+
 import time
+
 import pytest
+
 from common.circuit_breaker import CircuitBreaker, CircuitBreakerOpenError, CircuitState
 
 
@@ -80,7 +83,9 @@ class TestCircuitBreakerOpenState:
 
     def test_get_retry_after_when_open(self):
         """retry_after returns a positive value in OPEN state"""
-        cb = CircuitBreaker(service_name="test", failure_threshold=2, recovery_timeout=60.0)
+        cb = CircuitBreaker(
+            service_name="test", failure_threshold=2, recovery_timeout=60.0
+        )
         cb.record_failure()
         cb.record_failure()
         retry = cb.get_retry_after()

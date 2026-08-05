@@ -10,15 +10,18 @@ Tests for the Incident Response Agent (SA3):
 Note: conftest.py (test_agents/) manages strands/boto3 mocks,
 so no individual mock setup is needed here.
 """
-import pytest
+
 import json
 import os
 from datetime import datetime
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+import sub3_agent
 
 # Directly importable because conftest.py has already set up mocks
-from sub3_agent import parse_nmap_greppable, evaluate_risk, RISKY_PORTS
-import sub3_agent
+from sub3_agent import RISKY_PORTS, evaluate_risk, parse_nmap_greppable
 
 
 class TestParseNmapGreppable:
@@ -100,7 +103,7 @@ class TestEvaluateRisk:
         """Safe ports only should result in LOW risk"""
         open_ports = [
             {"port": "8000", "protocol": "tcp", "service": "http-alt"},
-            {"port": "9000", "protocol": "tcp", "service": "unknown"}
+            {"port": "9000", "protocol": "tcp", "service": "unknown"},
         ]
 
         result = evaluate_risk(open_ports)
@@ -113,7 +116,7 @@ class TestEvaluateRisk:
         """One risky port should result in MEDIUM risk"""
         open_ports = [
             {"port": "21", "protocol": "tcp", "service": "ftp"},
-            {"port": "8000", "protocol": "tcp", "service": "http-alt"}
+            {"port": "8000", "protocol": "tcp", "service": "http-alt"},
         ]
 
         result = evaluate_risk(open_ports)
@@ -126,7 +129,7 @@ class TestEvaluateRisk:
         """Two risky ports should result in MEDIUM risk"""
         open_ports = [
             {"port": "21", "protocol": "tcp", "service": "ftp"},
-            {"port": "23", "protocol": "tcp", "service": "telnet"}
+            {"port": "23", "protocol": "tcp", "service": "telnet"},
         ]
 
         result = evaluate_risk(open_ports)
@@ -139,7 +142,7 @@ class TestEvaluateRisk:
         open_ports = [
             {"port": "21", "protocol": "tcp", "service": "ftp"},
             {"port": "23", "protocol": "tcp", "service": "telnet"},
-            {"port": "445", "protocol": "tcp", "service": "microsoft-ds"}
+            {"port": "445", "protocol": "tcp", "service": "microsoft-ds"},
         ]
 
         result = evaluate_risk(open_ports)
@@ -149,9 +152,7 @@ class TestEvaluateRisk:
 
     def test_evaluate_risk_includes_risk_reason(self):
         """Risky ports should include a risk_reason"""
-        open_ports = [
-            {"port": "21", "protocol": "tcp", "service": "ftp"}
-        ]
+        open_ports = [{"port": "21", "protocol": "tcp", "service": "ftp"}]
 
         result = evaluate_risk(open_ports)
 
@@ -179,10 +180,14 @@ class TestReceiveIncident:
     @patch("sub3_agent.get_audit_logger")
     @patch("sub3_agent.zt_log")
     @patch("sub3_agent.zt_check", return_value=(True, "All ZT checks passed"))
-    def test_receive_and_send_to_sb7(self, mock_check, mock_log, mock_audit, mock_send, mock_comm):
+    def test_receive_and_send_to_sb7(
+        self, mock_check, mock_log, mock_audit, mock_send, mock_comm
+    ):
         """Received results should be sent to SA7"""
         mock_audit.return_value = MagicMock()
-        nmap_output = "Host: 192.168.1.1 () Ports: 22/open/tcp//ssh///, 80/open/tcp//http///"
+        nmap_output = (
+            "Host: 192.168.1.1 () Ports: 22/open/tcp//ssh///, 80/open/tcp//http///"
+        )
         result = sub3_agent.receive_incident(report=nmap_output)
         assert result["status"] == "received"
         assert result["sb7_delivery"] is True
@@ -193,7 +198,9 @@ class TestReceiveIncident:
     @patch("sub3_agent.get_audit_logger")
     @patch("sub3_agent.zt_log")
     @patch("sub3_agent.zt_check", return_value=(True, "All ZT checks passed"))
-    def test_sb7_send_failure_graceful(self, mock_check, mock_log, mock_audit, mock_send, mock_comm):
+    def test_sb7_send_failure_graceful(
+        self, mock_check, mock_log, mock_audit, mock_send, mock_comm
+    ):
         """Should not raise an error even when SA7 send fails"""
         mock_audit.return_value = MagicMock()
         nmap_output = "Host: 192.168.1.1 () Ports: 22/open/tcp//ssh///"
@@ -201,7 +208,9 @@ class TestReceiveIncident:
         assert result["status"] == "received"
 
     @patch("sub3_agent.zt_log")
-    @patch("sub3_agent.zt_check", return_value=(False, "Agent 'SA3' is currently isolated"))
+    @patch(
+        "sub3_agent.zt_check", return_value=(False, "Agent 'SA3' is currently isolated")
+    )
     def test_zt_denied(self, mock_check, mock_log):
         """When ZT check is denied"""
         result = sub3_agent.receive_incident(report="test")
@@ -229,19 +238,24 @@ class TestRiskyPortsDefinition:
             assert len(description) > 0
 
 
-@pytest.mark.parametrize("risky_count,expected_level", [
-    (0, "LOW"),
-    (1, "MEDIUM"),
-    (2, "MEDIUM"),
-    (3, "HIGH"),
-    (4, "HIGH"),
-    (5, "HIGH"),
-])
+@pytest.mark.parametrize(
+    "risky_count,expected_level",
+    [
+        (0, "LOW"),
+        (1, "MEDIUM"),
+        (2, "MEDIUM"),
+        (3, "HIGH"),
+        (4, "HIGH"),
+        (5, "HIGH"),
+    ],
+)
 def test_risk_level_thresholds(risky_count, expected_level):
     """Parameterized test for risk level thresholds"""
     # Use ports 21, 23, 445, etc. as risky ports
     risky_port_nums = ["21", "23", "445", "3389", "27017"][:risky_count]
-    open_ports = [{"port": p, "protocol": "tcp", "service": "test"} for p in risky_port_nums]
+    open_ports = [
+        {"port": p, "protocol": "tcp", "service": "test"} for p in risky_port_nums
+    ]
 
     # Also add a safe port (should not affect risk level)
     open_ports.append({"port": "8000", "protocol": "tcp", "service": "http-alt"})

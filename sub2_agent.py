@@ -1,9 +1,10 @@
-import subprocess
-import re
-import time
-import threading
 import asyncio
+import re
+import subprocess
+import threading
+import time
 from datetime import datetime
+
 import boto3
 from strands import Agent, tool
 from strands.models import BedrockModel
@@ -12,20 +13,42 @@ from strands_tools.a2a_client import A2AClientToolProvider
 
 # Audit log functionality
 import common.async_compat  # noqa: F401 — unified nest_asyncio application
-from common.audit_logger import log_agent_communication, log_scan_execution, get_audit_logger
-from common.audit_models import AuditActionType, AuditResult, create_audit_entry
-from common.validators import validate_target, validate_ports, validate_scan_type, validate_log_path
-from common.logging_config import log_console
-from common.constants import (
-    RISKY_PORTS_SET as RISKY_PORTS, SCAN_PRESETS, SB3_AGENT_URL, SB8_AGENT_URL,
-    A2A_TIMEOUT,
-    BEDROCK_MODEL_ID, BEDROCK_REGION, BEDROCK_MAX_TOKENS,
-    NMAP_TIMEOUT_FULL, NMAP_TIMEOUT_STANDARD,
+from common.a2a_utils import send_to_agent_sync
+from common.a2a_utils import send_to_sb3_sync as _send_to_sb3_sync
+from common.audit_logger import (
+    get_audit_logger,
+    log_agent_communication,
+    log_scan_execution,
 )
-from common.nmap_utils import parse_nmap_greppable, calculate_risk_level, check_nmap_available
-from common.errors import ErrorResponse
+from common.audit_models import AuditActionType, AuditResult, create_audit_entry
 from common.circuit_breaker import CircuitBreaker, CircuitBreakerOpenError
-from common.a2a_utils import send_to_sb3_sync as _send_to_sb3_sync, send_to_agent_sync
+from common.constants import (
+    A2A_TIMEOUT,
+    BEDROCK_MAX_TOKENS,
+    BEDROCK_MODEL_ID,
+    BEDROCK_REGION,
+    NMAP_TIMEOUT_FULL,
+    NMAP_TIMEOUT_STANDARD,
+)
+from common.constants import RISKY_PORTS_SET as RISKY_PORTS
+from common.constants import (
+    SB3_AGENT_URL,
+    SB8_AGENT_URL,
+    SCAN_PRESETS,
+)
+from common.errors import ErrorResponse
+from common.logging_config import log_console
+from common.nmap_utils import (
+    calculate_risk_level,
+    check_nmap_available,
+    parse_nmap_greppable,
+)
+from common.validators import (
+    validate_log_path,
+    validate_ports,
+    validate_scan_type,
+    validate_target,
+)
 from common.zt_middleware import zt_check, zt_log
 
 # Circuit breaker (for communication with sb3)
@@ -52,10 +75,14 @@ model = BedrockModel(
 )
 
 # For sending to sb3_agent
-sb3_provider = A2AClientToolProvider(known_agent_urls=[SB3_AGENT_URL], timeout=A2A_TIMEOUT)
+sb3_provider = A2AClientToolProvider(
+    known_agent_urls=[SB3_AGENT_URL], timeout=A2A_TIMEOUT
+)
 
 # For sending to sb8_agent
-sb8_provider = A2AClientToolProvider(known_agent_urls=[SB8_AGENT_URL], timeout=A2A_TIMEOUT)
+sb8_provider = A2AClientToolProvider(
+    known_agent_urls=[SB8_AGENT_URL], timeout=A2A_TIMEOUT
+)
 
 
 def send_to_sb3_sync(report: str) -> dict:
@@ -85,9 +112,7 @@ def send_to_sb8_sync(report: str) -> dict:
 # Port scan tool
 @tool
 def run_nmap_scan(
-    target: str = "localhost",
-    ports: str = "",
-    scan_type: str = "standard"
+    target: str = "localhost", ports: str = "", scan_type: str = "standard"
 ) -> dict:
     """Execute a port scan using Nmap and send results to sb3_agent.
 
@@ -123,7 +148,9 @@ def run_nmap_scan(
         # Determine port range
         if not ports:
             ports = SCAN_PRESETS.get(scan_type, SCAN_PRESETS["standard"])
-            log_console("sb2_agent", "config", f"Scan type '{scan_type}' -> port range: {ports}")
+            log_console(
+                "sb2_agent", "config", f"Scan type '{scan_type}' -> port range: {ports}"
+            )
 
         # Timeout configuration (longer for full scan)
         timeout = NMAP_TIMEOUT_FULL if scan_type == "full" else NMAP_TIMEOUT_STANDARD
@@ -137,7 +164,9 @@ def run_nmap_scan(
 
         # Log output if stderr contains errors/warnings
         if result.stderr and result.stderr.strip():
-            log_console("sb2_agent", "warning", f"Nmap stderr: {result.stderr.strip()[:500]}")
+            log_console(
+                "sb2_agent", "warning", f"Nmap stderr: {result.stderr.strip()[:500]}"
+            )
 
         # Create structured report
         summary = (
@@ -166,7 +195,11 @@ def run_nmap_scan(
             "risky_port_count": risky_port_count,
         }
 
-        log_console("sb2_agent", "summary", f"Detected: {len(open_port_numbers)} ports, Risk: {risk_level} ({risky_port_count} risky)")
+        log_console(
+            "sb2_agent",
+            "summary",
+            f"Detected: {len(open_port_numbers)} ports, Risk: {risk_level} ({risky_port_count} risky)",
+        )
 
         # Audit log: record scan execution
         audit_logger = get_audit_logger()
@@ -182,12 +215,14 @@ def run_nmap_scan(
                 "open_ports": open_port_numbers,
                 "risk_level": risk_level,
                 "risky_port_count": risky_port_count,
-            }
+            },
         )
         audit_logger.log(entry)
 
         # ZT log: scan execution success
-        zt_log("SA2", "NMAP_SCAN", "EXECUTED", {"target": target, "scan_type": scan_type})
+        zt_log(
+            "SA2", "NMAP_SCAN", "EXECUTED", {"target": target, "scan_type": scan_type}
+        )
 
         # ZT verification: A2A_COMMUNICATE (SA2->SA3) check
         a2a_allowed, a2a_reason = zt_check("SA2", "A2A_COMMUNICATE", "SA3")
@@ -198,7 +233,12 @@ def run_nmap_scan(
             log_console("sb2_agent", "response", "Sending to sb3_agent completed")
             zt_log("SA2", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA3"})
         else:
-            zt_log("SA2", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA3", "reason": a2a_reason})
+            zt_log(
+                "SA2",
+                "A2A_COMMUNICATE",
+                "REJECTED",
+                {"target_agent": "SA3", "reason": a2a_reason},
+            )
             sb3_result = {"error": f"ZT denied A2A: {a2a_reason}"}
 
         # ZT verification: A2A_COMMUNICATE (SA2->SA8) check (cross-validation)
@@ -211,9 +251,19 @@ def run_nmap_scan(
                 zt_log("SA2", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA8"})
             except Exception as e:
                 log_console("sb2_agent", "warning", f"Failed to send to sb8_agent: {e}")
-                zt_log("SA2", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA8", "error": str(e)})
+                zt_log(
+                    "SA2",
+                    "A2A_COMMUNICATE",
+                    "REJECTED",
+                    {"target_agent": "SA8", "error": str(e)},
+                )
         else:
-            zt_log("SA2", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA8", "reason": sa8_reason})
+            zt_log(
+                "SA2",
+                "A2A_COMMUNICATE",
+                "REJECTED",
+                {"target_agent": "SA8", "reason": sa8_reason},
+            )
 
         # Audit log: record inter-agent communication
         log_agent_communication(
@@ -225,7 +275,7 @@ def run_nmap_scan(
                 "target": target,
                 "scan_type": scan_type,
                 "port_range": ports,
-            }
+            },
         )
 
         return {
@@ -234,7 +284,9 @@ def run_nmap_scan(
             "scan_type": scan_type,
             "port_range": ports,
             "evaluation_summary": evaluation_summary,
-            "sb3_delivery": "error" not in sb3_result if isinstance(sb3_result, dict) else True,
+            "sb3_delivery": (
+                "error" not in sb3_result if isinstance(sb3_result, dict) else True
+            ),
             "message": f"Port scan completed. Detailed results have been evaluated by SA3 (Incident Response Agent).",
             "timestamp": datetime.now().isoformat(),
         }
@@ -252,9 +304,7 @@ def run_nmap_scan(
 # Login attempt monitoring tool
 @tool
 def monitor_login_attempts(
-    log_path: str = "/var/log/auth.log",
-    threshold: int = 5,
-    interval: int = 60
+    log_path: str = "/var/log/auth.log", threshold: int = 5, interval: int = 60
 ) -> dict:
     """Monitor login attempts and perform anomaly detection.
 
@@ -331,7 +381,7 @@ def monitor_login_attempts(
                 "failed_attempts": len(failed_attempts),
                 "suspicious_ips": list(suspicious_ips),
                 "threshold": threshold,
-            }
+            },
         )
         audit_logger.log(entry)
 
@@ -345,7 +395,12 @@ def monitor_login_attempts(
             sb3_result = send_to_sb3_sync(alert_msg)
             zt_log("SA2", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA3"})
         else:
-            zt_log("SA2", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA3", "reason": a2a_reason})
+            zt_log(
+                "SA2",
+                "A2A_COMMUNICATE",
+                "REJECTED",
+                {"target_agent": "SA3", "reason": a2a_reason},
+            )
 
         # ZT verification: A2A_COMMUNICATE (SA2->SA8) check (cross-validation)
         sa8_allowed, sa8_reason = zt_check("SA2", "A2A_COMMUNICATE", "SA8")
@@ -355,9 +410,19 @@ def monitor_login_attempts(
                 zt_log("SA2", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA8"})
             except Exception as e:
                 log_console("sb2_agent", "warning", f"Failed to send to sb8_agent: {e}")
-                zt_log("SA2", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA8", "error": str(e)})
+                zt_log(
+                    "SA2",
+                    "A2A_COMMUNICATE",
+                    "REJECTED",
+                    {"target_agent": "SA8", "error": str(e)},
+                )
         else:
-            zt_log("SA2", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA8", "reason": sa8_reason})
+            zt_log(
+                "SA2",
+                "A2A_COMMUNICATE",
+                "REJECTED",
+                {"target_agent": "SA8", "reason": sa8_reason},
+            )
 
         # Audit log: record inter-agent communication
         log_agent_communication(
@@ -365,7 +430,7 @@ def monitor_login_attempts(
             target_agent="sb3_agent",
             action="login_attempt_monitoring",
             success=True,
-            details={"alert_level": alert_level}
+            details={"alert_level": alert_level},
         )
 
         return {
@@ -425,8 +490,9 @@ sb2_agent = Agent(
         "Notes:\n"
         "- If no scan target is specified, scan localhost\n"
         "- Detailed results are automatically sent to sb3_agent, so return only a summary to MA\n"
-    )
+    ),
 )
+
 
 # Start A2A server
 def start_server():
@@ -436,6 +502,7 @@ def start_server():
         enable_a2a_compliant_streaming=True,
     )
     server.serve()
+
 
 # Maintain event loop
 async def main_loop():
@@ -447,6 +514,7 @@ async def main_loop():
         print("Event loop was cancelled.")
     except KeyboardInterrupt:
         print("Interrupted by user.")
+
 
 if __name__ == "__main__":
     threading.Thread(target=start_server, daemon=True).start()

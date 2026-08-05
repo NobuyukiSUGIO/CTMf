@@ -7,11 +7,14 @@ Report management functionality tests:
 - Report search functionality
 - Trend analysis and summary reports
 """
-import pytest
-import os
+
 import json
+import os
 import sqlite3
 from datetime import datetime
+
+import pytest
+
 from common.report_manager import ReportManager
 
 
@@ -41,19 +44,19 @@ class TestReportManagerInitialization:
             title="Test Report",
             content="test content",
             risk_level="LOW",
-            target_host="localhost"
+            target_host="localhost",
         )
         assert os.path.exists(report_manager.db_path)
 
     def test_database_schema(self, report_manager):
         """Database schema is created correctly"""
         report_manager.save_report(
-            title="Test Report",
-            content="test content",
-            risk_level="LOW"
+            title="Test Report", content="test content", risk_level="LOW"
         )
         conn = sqlite3.connect(report_manager.db_path)
-        cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='reports'")
+        cursor = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='reports'"
+        )
         result = cursor.fetchone()
         conn.close()
         assert result is not None
@@ -70,7 +73,7 @@ class TestSaveReportJSON:
             content="Port scan results: 22/tcp open ssh",
             format="json",
             risk_level="HIGH",
-            target_host="192.168.1.100"
+            target_host="192.168.1.100",
         )
         assert result["status"] == "saved"
         assert result["format"] == "json"
@@ -79,9 +82,7 @@ class TestSaveReportJSON:
     def test_json_content(self, report_manager):
         """JSON file content is correct"""
         result = report_manager.save_report(
-            title="Test Report",
-            content="scan results here",
-            format="json"
+            title="Test Report", content="scan results here", format="json"
         )
         with open(result["filepath"], "r") as f:
             saved_data = json.load(f)
@@ -91,9 +92,7 @@ class TestSaveReportJSON:
     def test_json_filename_format(self, report_manager):
         """JSON filename has the correct format"""
         result = report_manager.save_report(
-            title="Test Report",
-            content="test",
-            format="json"
+            title="Test Report", content="test", format="json"
         )
         filename = result["filename"]
         assert filename.startswith("report_")
@@ -109,7 +108,7 @@ class TestSaveReportHTML:
             title="Test Report",
             content="scan results",
             format="html",
-            risk_level="HIGH"
+            risk_level="HIGH",
         )
         assert result["status"] == "saved"
         assert result["format"] == "html"
@@ -118,9 +117,7 @@ class TestSaveReportHTML:
     def test_html_content_structure(self, report_manager):
         """HTML file structure is correct"""
         result = report_manager.save_report(
-            title="Test Report",
-            content="scan results",
-            format="html"
+            title="Test Report", content="scan results", format="html"
         )
         with open(result["filepath"], "r", encoding="utf-8") as f:
             html_content = f.read()
@@ -133,7 +130,7 @@ class TestSaveReportHTML:
             title="High Risk Report",
             content="scan results",
             format="html",
-            risk_level="HIGH"
+            risk_level="HIGH",
         )
         with open(result["filepath"], "r", encoding="utf-8") as f:
             html_content = f.read()
@@ -144,7 +141,7 @@ class TestSaveReportHTML:
         result = report_manager.save_report(
             title="Unicode Title Test",
             content="Test content with special chars",
-            format="html"
+            format="html",
         )
         with open(result["filepath"], "r", encoding="utf-8") as f:
             html_content = f.read()
@@ -160,7 +157,7 @@ class TestDatabaseStorage:
             title="Test Report",
             content="test content",
             risk_level="HIGH",
-            target_host="192.168.1.100"
+            target_host="192.168.1.100",
         )
         conn = sqlite3.connect(report_manager.db_path)
         conn.row_factory = sqlite3.Row
@@ -187,8 +184,12 @@ class TestSearchReports:
 
     def test_search_by_target_host(self, report_manager):
         """Can search by target host"""
-        report_manager.save_report(title="H100", content="c", target_host="192.168.1.100")
-        report_manager.save_report(title="H200", content="c", target_host="192.168.1.200")
+        report_manager.save_report(
+            title="H100", content="c", target_host="192.168.1.100"
+        )
+        report_manager.save_report(
+            title="H200", content="c", target_host="192.168.1.200"
+        )
         results = report_manager.search_reports(target_host="192.168.1.100")
         assert len(results) >= 1
         assert any(r["title"] == "H100" for r in results)
@@ -243,24 +244,25 @@ class TestErrorHandling:
         """Error is raised for invalid format"""
         with pytest.raises(ValueError, match="Unsupported format"):
             report_manager.save_report(
-                title="Test Report",
-                content="test",
-                format="invalid_format"
+                title="Test Report", content="test", format="invalid_format"
             )
 
 
-@pytest.mark.parametrize("risk_level,expected_color", [
-    ("HIGH", "#dc3545"),
-    ("MEDIUM", "#ffc107"),
-    ("LOW", "#28a745"),
-])
+@pytest.mark.parametrize(
+    "risk_level,expected_color",
+    [
+        ("HIGH", "#dc3545"),
+        ("MEDIUM", "#ffc107"),
+        ("LOW", "#28a745"),
+    ],
+)
 def test_risk_level_colors(risk_level, expected_color, report_manager):
     """Parameterized test for risk level color settings"""
     result = report_manager.save_report(
         title=f"{risk_level} Risk Report",
         content="scan results",
         format="html",
-        risk_level=risk_level
+        risk_level=risk_level,
     )
     with open(result["filepath"], "r") as f:
         html_content = f.read()

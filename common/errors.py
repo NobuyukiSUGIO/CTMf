@@ -8,37 +8,44 @@ Defines common error types for all agents and unifies error handling.
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Optional, Dict, Any
-
+from typing import Any, Dict, Optional
 
 # ============================================================
 # Custom exception classes
 # ============================================================
 
+
 class AgentBaseError(Exception):
     """Base class for all agent errors"""
+
     pass
 
 
 class NmapError(AgentBaseError):
     """Error related to Nmap execution"""
+
     pass
 
 
 class NmapNotFoundError(NmapError):
     """Nmap is not found"""
+
     pass
 
 
 class NmapTimeoutError(NmapError):
     """Nmap execution timed out"""
+
     def __init__(self, timeout_seconds: int):
         self.timeout_seconds = timeout_seconds
-        super().__init__(f"Nmap execution timed out (exceeded {timeout_seconds} seconds)")
+        super().__init__(
+            f"Nmap execution timed out (exceeded {timeout_seconds} seconds)"
+        )
 
 
 class A2ACommunicationError(AgentBaseError):
     """A2A protocol communication error"""
+
     def __init__(self, source: str, target: str, detail: str = ""):
         self.source = source
         self.target = target
@@ -47,6 +54,7 @@ class A2ACommunicationError(AgentBaseError):
 
 class ScanTimeoutError(AgentBaseError):
     """Scan timeout error"""
+
     def __init__(self, scan_type: str, timeout_seconds: int):
         self.scan_type = scan_type
         self.timeout_seconds = timeout_seconds
@@ -55,11 +63,13 @@ class ScanTimeoutError(AgentBaseError):
 
 class ValidationError(AgentBaseError):
     """Input validation error"""
+
     pass
 
 
 class ConfigurationError(AgentBaseError):
     """Configuration error"""
+
     pass
 
 
@@ -67,12 +77,14 @@ class ConfigurationError(AgentBaseError):
 # Standardized error response class
 # ============================================================
 
+
 @dataclass
 class ErrorResponse:
     """Standardized error response
 
     Unifies error responses returned by tool functions across all agents.
     """
+
     error: str
     error_type: str = "unknown"
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
@@ -90,7 +102,9 @@ class ErrorResponse:
         return result
 
     @classmethod
-    def from_exception(cls, exc: Exception, error_type: Optional[str] = None) -> "ErrorResponse":
+    def from_exception(
+        cls, exc: Exception, error_type: Optional[str] = None
+    ) -> "ErrorResponse":
         """Create an ErrorResponse from an exception"""
         return cls(
             error=str(exc),

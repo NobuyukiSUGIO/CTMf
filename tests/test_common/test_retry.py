@@ -6,9 +6,12 @@ Tests for retry mechanism:
 - Maximum retry count
 - Exception handling
 """
-import pytest
+
 import time
-from unittest.mock import MagicMock, patch, call
+from unittest.mock import MagicMock, call, patch
+
+import pytest
+
 from common.retry import retry_with_backoff
 
 
@@ -44,11 +47,9 @@ class TestRetryMechanism:
     @patch("common.retry.time.sleep")
     def test_success_on_third_try(self, mock_sleep):
         """Case where success occurs on third try"""
-        mock_func = _make_mock(side_effect=[
-            Exception("error1"),
-            Exception("error2"),
-            "success"
-        ])
+        mock_func = _make_mock(
+            side_effect=[Exception("error1"), Exception("error2"), "success"]
+        )
         decorated_func = retry_with_backoff(max_retries=3, backoff_factor=2)(mock_func)
         result = decorated_func()
         assert result == "success"
@@ -78,11 +79,9 @@ class TestBackoffTiming:
     @patch("common.retry.time.sleep")
     def test_backoff_timing_default(self, mock_sleep):
         """Timing with default backoff factor (2)"""
-        mock_func = _make_mock(side_effect=[
-            Exception("error1"),
-            Exception("error2"),
-            "success"
-        ])
+        mock_func = _make_mock(
+            side_effect=[Exception("error1"), Exception("error2"), "success"]
+        )
         decorated_func = retry_with_backoff(max_retries=3, backoff_factor=2)(mock_func)
         decorated_func()
         # After 1st failure: 2^0 = 1 second wait
@@ -94,11 +93,9 @@ class TestBackoffTiming:
     @patch("common.retry.time.sleep")
     def test_backoff_timing_custom_factor(self, mock_sleep):
         """Timing with custom backoff factor (3)"""
-        mock_func = _make_mock(side_effect=[
-            Exception("error1"),
-            Exception("error2"),
-            "success"
-        ])
+        mock_func = _make_mock(
+            side_effect=[Exception("error1"), Exception("error2"), "success"]
+        )
         decorated_func = retry_with_backoff(max_retries=3, backoff_factor=3)(mock_func)
         decorated_func()
         assert mock_sleep.call_count == 2
@@ -187,8 +184,10 @@ class TestExceptionTypes:
     @patch("common.retry.time.sleep")
     def test_custom_exception_retry(self, mock_sleep):
         """Retries on custom exception"""
+
         class CustomError(Exception):
             pass
+
         mock_func = _make_mock(side_effect=[CustomError("error"), "success"])
         decorated_func = retry_with_backoff(max_retries=3)(mock_func)
         result = decorated_func()
@@ -202,11 +201,13 @@ class TestRealWorldScenarios:
     @patch("common.retry.time.sleep")
     def test_network_timeout_scenario(self, mock_sleep):
         """Network timeout scenario"""
-        mock_func = _make_mock(side_effect=[
-            TimeoutError("Connection timeout"),
-            TimeoutError("Connection timeout"),
-            {"status": "success", "data": "response"}
-        ])
+        mock_func = _make_mock(
+            side_effect=[
+                TimeoutError("Connection timeout"),
+                TimeoutError("Connection timeout"),
+                {"status": "success", "data": "response"},
+            ]
+        )
         decorated_func = retry_with_backoff(max_retries=3, backoff_factor=2)(mock_func)
         result = decorated_func()
         assert result["status"] == "success"
@@ -216,10 +217,12 @@ class TestRealWorldScenarios:
     @patch("common.retry.time.sleep")
     def test_api_rate_limit_scenario(self, mock_sleep):
         """API rate limit scenario"""
-        mock_func = _make_mock(side_effect=[
-            Exception("Rate limit exceeded"),
-            {"status": 200, "data": "response"}
-        ])
+        mock_func = _make_mock(
+            side_effect=[
+                Exception("Rate limit exceeded"),
+                {"status": 200, "data": "response"},
+            ]
+        )
         decorated_func = retry_with_backoff(max_retries=3, backoff_factor=2)(mock_func)
         result = decorated_func()
         assert result["status"] == 200
@@ -227,12 +230,15 @@ class TestRealWorldScenarios:
         assert mock_sleep.call_args_list[0] == call(1)
 
 
-@pytest.mark.parametrize("max_retries,failures,expected_calls", [
-    (1, 0, 1),
-    (3, 1, 2),
-    (3, 2, 3),
-    (5, 4, 5),
-])
+@pytest.mark.parametrize(
+    "max_retries,failures,expected_calls",
+    [
+        (1, 0, 1),
+        (3, 1, 2),
+        (3, 2, 3),
+        (5, 4, 5),
+    ],
+)
 @patch("common.retry.time.sleep")
 def test_retry_count_matrix(mock_sleep, max_retries, failures, expected_calls):
     """Parameterized test for retry counts"""

@@ -4,30 +4,30 @@ Input validation
 Validates the safety of parameters passed to external commands such as Nmap.
 All user inputs are validated to prevent command injection.
 """
+
+import ipaddress
 import os
 import re
-import ipaddress
-from typing import Tuple, List, Optional
-
+from typing import List, Optional, Tuple
 
 # Allowed patterns for hostnames/IP addresses
 # Permits IPv4, IPv6, FQDN, and CIDR notation
 _HOSTNAME_PATTERN = re.compile(
-    r'^('
-    r'localhost'                                    # localhost
-    r'|(\d{1,3}\.){3}\d{1,3}'                     # IPv4 (e.g., 192.168.1.1)
-    r'|(\d{1,3}\.){3}\d{1,3}/\d{1,2}'             # IPv4 CIDR (e.g., 192.168.1.0/24)
-    r'|[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?'  # Simple hostname
-    r'(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*'  # FQDN
-    r'|[0-9a-fA-F:]+' # IPv6
-    r')$'
+    r"^("
+    r"localhost"  # localhost
+    r"|(\d{1,3}\.){3}\d{1,3}"  # IPv4 (e.g., 192.168.1.1)
+    r"|(\d{1,3}\.){3}\d{1,3}/\d{1,2}"  # IPv4 CIDR (e.g., 192.168.1.0/24)
+    r"|[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?"  # Simple hostname
+    r"(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*"  # FQDN
+    r"|[0-9a-fA-F:]+"  # IPv6
+    r")$"
 )
 
 # Allowed pattern for port specification (digits, commas, and hyphens only)
-_PORTS_PATTERN = re.compile(r'^[0-9,\-]+$')
+_PORTS_PATTERN = re.compile(r"^[0-9,\-]+$")
 
 # Allowed pattern for log paths (alphanumeric, slashes, dots, hyphens, and underscores only)
-_LOG_PATH_PATTERN = re.compile(r'^[a-zA-Z0-9/._\-]+$')
+_LOG_PATH_PATTERN = re.compile(r"^[a-zA-Z0-9/._\-]+$")
 
 
 def _get_allowed_subnets() -> Optional[List[ipaddress.IPv4Network]]:
@@ -72,15 +72,23 @@ def validate_target(target: str) -> Tuple[bool, str]:
         )
 
     # For IPv4 addresses, verify each octet is in the 0-255 range
-    ipv4_match = re.match(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(/\d{1,2})?$', target)
+    ipv4_match = re.match(
+        r"^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(/\d{1,2})?$", target
+    )
     if ipv4_match:
         octets = [int(ipv4_match.group(i)) for i in range(1, 5)]
         if any(o > 255 for o in octets):
-            return False, f"Invalid IP address: '{target}'. Each octet must be in the range 0-255."
+            return (
+                False,
+                f"Invalid IP address: '{target}'. Each octet must be in the range 0-255.",
+            )
         if ipv4_match.group(5):
             prefix = int(ipv4_match.group(5)[1:])
             if prefix > 32:
-                return False, f"Invalid CIDR prefix: /{prefix}. Must be in the range 0-32."
+                return (
+                    False,
+                    f"Invalid CIDR prefix: /{prefix}. Must be in the range 0-32.",
+                )
 
         # Whitelist check (only when ALLOWED_SCAN_SUBNETS is set)
         allowed = _get_allowed_subnets()
@@ -127,11 +135,17 @@ def validate_ports(ports: str) -> Tuple[bool, str]:
         if "-" in part:
             range_parts = part.split("-")
             if len(range_parts) != 2:
-                return False, f"Invalid port range: '{part}'. Please use the 'start-end' format."
+                return (
+                    False,
+                    f"Invalid port range: '{part}'. Please use the 'start-end' format.",
+                )
             try:
                 start, end = int(range_parts[0]), int(range_parts[1])
                 if not (1 <= start <= 65535) or not (1 <= end <= 65535):
-                    return False, f"Port numbers must be in the range 1-65535 (specified: {part})."
+                    return (
+                        False,
+                        f"Port numbers must be in the range 1-65535 (specified: {part}).",
+                    )
                 if start > end:
                     return False, f"Port range start is greater than end: '{part}'."
             except ValueError:
@@ -140,7 +154,10 @@ def validate_ports(ports: str) -> Tuple[bool, str]:
             try:
                 port_num = int(part)
                 if not (1 <= port_num <= 65535):
-                    return False, f"Port numbers must be in the range 1-65535 (specified: {port_num})."
+                    return (
+                        False,
+                        f"Port numbers must be in the range 1-65535 (specified: {port_num}).",
+                    )
             except ValueError:
                 return False, f"Invalid port number: '{part}'."
 

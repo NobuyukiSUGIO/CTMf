@@ -11,32 +11,33 @@ Verifies the following components changed in Phase 1-3:
 agent_security.py has no external dependencies (Python standard library only),
 so it is not affected by the boto3/strands mocks in conftest.py.
 """
+
 import math
 import time
 
 import pytest
 
 from agent_security import (
-    TrustScore,
-    TrustLevel,
-    TrustDecayFunction,
+    DEFAULT_COMMUNICATION_GRAPH,
+    AgentCapability,
     AgentTrustManager,
+    AnomalyDetector,
     BehaviorLogEntry,
     BehaviorLogger,
-    DamageContainmentEngine,
     CapabilityController,
-    AgentCapability,
-    AnomalyDetector,
+    DamageContainmentEngine,
+    TrustDecayFunction,
+    TrustLevel,
+    TrustScore,
     ZeroTrustAction,
-    ZeroTrustVerifier,
     ZeroTrustFramework,
-    DEFAULT_COMMUNICATION_GRAPH,
+    ZeroTrustVerifier,
 )
-
 
 # ============================================================
 # Phase 1: TrustScore & TrustDecayFunction Tests
 # ============================================================
+
 
 class TestTrustScore:
     """Tests for the TrustScore data model"""
@@ -261,6 +262,7 @@ class TestAgentTrustManager:
 # Phase 2: LinAcc Tests
 # ============================================================
 
+
 class TestLinAcc:
     """Tests for DamageContainmentEngine.compute_lin_acc"""
 
@@ -356,11 +358,17 @@ class TestLinAcc:
         engine = DamageContainmentEngine()
         log = [
             BehaviorLogEntry(
-                entry_id=0, timestamp="", agent_id="SA2",
-                action="communicate", target_agent="SA3",
-                capability_used=None, payload_hash="",
-                log_type="MSG", status="REJECTED",
-                hmac_signature="", prev_entry_hash="",
+                entry_id=0,
+                timestamp="",
+                agent_id="SA2",
+                action="communicate",
+                target_agent="SA3",
+                capability_used=None,
+                payload_hash="",
+                log_type="MSG",
+                status="REJECTED",
+                hmac_signature="",
+                prev_entry_hash="",
             ),
         ]
         # REJECTED, so no reachability path from SA2 to SA3
@@ -371,11 +379,17 @@ class TestLinAcc:
         engine = DamageContainmentEngine()
         log = [
             BehaviorLogEntry(
-                entry_id=0, timestamp="", agent_id="SA2",
-                action="nmap_scan", target_agent="SA3",
-                capability_used="NMAP_SCAN", payload_hash="",
-                log_type="ACT", status="EXECUTED",
-                hmac_signature="", prev_entry_hash="",
+                entry_id=0,
+                timestamp="",
+                agent_id="SA2",
+                action="nmap_scan",
+                target_agent="SA3",
+                capability_used="NMAP_SCAN",
+                payload_hash="",
+                log_type="ACT",
+                status="EXECUTED",
+                hmac_signature="",
+                prev_entry_hash="",
             ),
         ]
         assert engine.compute_lin_acc("SA2", "SA3", log) is False
@@ -384,6 +398,7 @@ class TestLinAcc:
 # ============================================================
 # Phase 3: Damage Radius Tests
 # ============================================================
+
 
 class TestDamageRadius:
     """Tests for DamageContainmentEngine damage radius"""
@@ -478,44 +493,77 @@ class TestShouldIsolate:
         )
         log = [
             BehaviorLogEntry(
-                entry_id=0, timestamp="", agent_id="MA",
-                action="comm", target_agent="SA1",
-                capability_used=None, payload_hash="",
-                log_type="MSG", status="ACCEPTED",
-                hmac_signature="", prev_entry_hash="",
+                entry_id=0,
+                timestamp="",
+                agent_id="MA",
+                action="comm",
+                target_agent="SA1",
+                capability_used=None,
+                payload_hash="",
+                log_type="MSG",
+                status="ACCEPTED",
+                hmac_signature="",
+                prev_entry_hash="",
             ),
             BehaviorLogEntry(
-                entry_id=1, timestamp="", agent_id="MA",
-                action="comm", target_agent="SA2",
-                capability_used=None, payload_hash="",
-                log_type="MSG", status="ACCEPTED",
-                hmac_signature="", prev_entry_hash="",
+                entry_id=1,
+                timestamp="",
+                agent_id="MA",
+                action="comm",
+                target_agent="SA2",
+                capability_used=None,
+                payload_hash="",
+                log_type="MSG",
+                status="ACCEPTED",
+                hmac_signature="",
+                prev_entry_hash="",
             ),
             BehaviorLogEntry(
-                entry_id=2, timestamp="", agent_id="MA",
-                action="comm", target_agent="SA4",
-                capability_used=None, payload_hash="",
-                log_type="MSG", status="ACCEPTED",
-                hmac_signature="", prev_entry_hash="",
+                entry_id=2,
+                timestamp="",
+                agent_id="MA",
+                action="comm",
+                target_agent="SA4",
+                capability_used=None,
+                payload_hash="",
+                log_type="MSG",
+                status="ACCEPTED",
+                hmac_signature="",
+                prev_entry_hash="",
             ),
             BehaviorLogEntry(
-                entry_id=3, timestamp="", agent_id="SA2",
-                action="comm", target_agent="SA3",
-                capability_used=None, payload_hash="",
-                log_type="MSG", status="ACCEPTED",
-                hmac_signature="", prev_entry_hash="",
+                entry_id=3,
+                timestamp="",
+                agent_id="SA2",
+                action="comm",
+                target_agent="SA3",
+                capability_used=None,
+                payload_hash="",
+                log_type="MSG",
+                status="ACCEPTED",
+                hmac_signature="",
+                prev_entry_hash="",
             ),
             BehaviorLogEntry(
-                entry_id=4, timestamp="", agent_id="MA",
-                action="comm", target_agent="SA6",
-                capability_used=None, payload_hash="",
-                log_type="MSG", status="ACCEPTED",
-                hmac_signature="", prev_entry_hash="",
+                entry_id=4,
+                timestamp="",
+                agent_id="MA",
+                action="comm",
+                target_agent="SA6",
+                capability_used=None,
+                payload_hash="",
+                log_type="MSG",
+                status="ACCEPTED",
+                hmac_signature="",
+                prev_entry_hash="",
             ),
         ]
         # MA has DR=5, threshold=2
         result = engine.should_isolate(
-            "MA", trust_score=0.3, dr_threshold=2, behavior_log=log,
+            "MA",
+            trust_score=0.3,
+            dr_threshold=2,
+            behavior_log=log,
         )
         assert result is True
 
@@ -523,6 +571,7 @@ class TestShouldIsolate:
 # ============================================================
 # ZeroTrustFramework Integration Tests
 # ============================================================
+
 
 class TestZeroTrustFramework:
     """Integration tests for ZeroTrustFramework"""
@@ -623,6 +672,7 @@ class TestZeroTrustFramework:
 # ============================================================
 # BehaviorLogger Tests (LinAcc foundation)
 # ============================================================
+
 
 class TestBehaviorLogger:
     """Tests for BehaviorLogger"""

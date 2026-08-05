@@ -75,7 +75,7 @@ DEFAULT_COMMUNICATION_GRAPH: Dict[str, Set[str]] = {
 
 # Minimum trust score required for each capability
 CAPABILITY_TRUST_THRESHOLDS: Dict[str, float] = {
-    "NMAP_SCAN": 0.4,       # MODERATE
+    "NMAP_SCAN": 0.4,  # MODERATE
     "LOGIN_MONITOR": 0.4,
     "VULN_SCAN": 0.4,
     "SERVICE_DETECT": 0.2,  # LOW
@@ -111,12 +111,13 @@ DEFAULT_DECAY_LAMBDA = 0.01
 
 # Isolation thresholds
 ISOLATION_TRUST_THRESHOLD = 0.0  # UNTRUSTED
-DR_ISOLATION_THRESHOLD = 2       # Discrete DR threshold
+DR_ISOLATION_THRESHOLD = 2  # Discrete DR threshold
 
 
 # ============================================================
 # File lock utilities
 # ============================================================
+
 
 class _FileLock:
     """File lock based on fcntl.flock (supports context manager)"""
@@ -147,6 +148,7 @@ def _get_lock():
 # ============================================================
 # Shared state read/write
 # ============================================================
+
 
 def _read_state() -> Dict[str, Any]:
     """Read the shared state file (must be called within a lock)"""
@@ -189,6 +191,7 @@ def _compute_trust(agent_state: Dict[str, Any], current_time: float) -> float:
 # Public API
 # ============================================================
 
+
 def initialize_state(
     agent_configs: Optional[Dict[str, Dict[str, Any]]] = None,
     hmac_key: str = DEFAULT_HMAC_KEY,
@@ -229,7 +232,9 @@ def initialize_state(
                 if "capabilities" in config:
                     agents[agent_id]["capabilities"] = sorted(config["capabilities"])
                 if "allowed_targets" in config:
-                    agents[agent_id]["allowed_targets"] = sorted(config["allowed_targets"])
+                    agents[agent_id]["allowed_targets"] = sorted(
+                        config["allowed_targets"]
+                    )
 
     state = {
         "initialized_at": now,
@@ -386,9 +391,7 @@ def zt_record_violation(
         agent_state["accumulated_deltas"] = (
             agent_state.get("accumulated_deltas", 0.0) + delta
         )
-        agent_state["violation_count"] = (
-            agent_state.get("violation_count", 0) + 1
-        )
+        agent_state["violation_count"] = agent_state.get("violation_count", 0) + 1
 
         # Compute current trust score
         now = time.time()
@@ -403,12 +406,17 @@ def zt_record_violation(
         _write_state(state)
 
     # Record violation log
-    zt_log(agent_id, "VIOLATION", "REJECTED", {
-        "severity": severity,
-        "reason": reason,
-        "trust_after": round(trust, 4),
-        "isolated": isolated,
-    })
+    zt_log(
+        agent_id,
+        "VIOLATION",
+        "REJECTED",
+        {
+            "severity": severity,
+            "reason": reason,
+            "trust_after": round(trust, 4),
+            "isolated": isolated,
+        },
+    )
 
     msg = f"Violation recorded: {reason} (trust={trust:.4f})"
     if isolated:
@@ -495,6 +503,7 @@ def zt_verify_log_integrity(hmac_key: str = DEFAULT_HMAC_KEY) -> Tuple[bool, int
 # A2A message HMAC signing and verification (R1: Verification-gated acceptance)
 # ============================================================
 
+
 def zt_compute_message_hmac(
     sender_id: str,
     message: str,
@@ -518,10 +527,13 @@ def zt_compute_message_hmac(
             state = _read_state()
             hmac_key = state.get("hmac_key", DEFAULT_HMAC_KEY)
 
-    sign_data = json.dumps({
-        "sender_id": sender_id,
-        "message_hash": hashlib.sha256(message.encode("utf-8")).hexdigest(),
-    }, sort_keys=True)
+    sign_data = json.dumps(
+        {
+            "sender_id": sender_id,
+            "message_hash": hashlib.sha256(message.encode("utf-8")).hexdigest(),
+        },
+        sort_keys=True,
+    )
     return _compute_hmac(sign_data, hmac_key)
 
 
@@ -552,6 +564,7 @@ def zt_verify_message_hmac(
 # ============================================================
 # Internal helpers
 # ============================================================
+
 
 def _positive_delta_for_action(action: str) -> float:
     """Positive delta for a verified action"""

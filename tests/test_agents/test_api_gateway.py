@@ -17,11 +17,11 @@ Uses FastAPI TestClient with mocked UserManager and external APIs.
 import os
 import sys
 import time
-import pytest
 from datetime import datetime, timedelta
-from unittest.mock import patch, MagicMock
-
 from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import pytest
 
 PROJECT_ROOT = str(Path(__file__).resolve().parents[2])
 if PROJECT_ROOT not in sys.path:
@@ -32,7 +32,8 @@ if PROJECT_ROOT not in sys.path:
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from common.auth import create_access_token, create_refresh_token, SECRET_KEY, ALGORITHM
+
+from common.auth import ALGORITHM, SECRET_KEY, create_access_token, create_refresh_token
 
 
 def _make_token(username: str, role: str, expired: bool = False) -> str:
@@ -62,16 +63,25 @@ def client():
     mock_user_manager.authenticate_user.return_value = None
     mock_user_manager.get_user.return_value = None
 
-    with patch("common.user_manager.UserManager.__init__", return_value=None), \
-         patch("common.user_manager.UserManager.authenticate_user",
-               side_effect=mock_user_manager.authenticate_user), \
-         patch("common.user_manager.UserManager.get_user",
-               side_effect=mock_user_manager.get_user), \
-         patch("common.user_manager.UserManager.list_users",
-               side_effect=mock_user_manager.list_users):
+    with (
+        patch("common.user_manager.UserManager.__init__", return_value=None),
+        patch(
+            "common.user_manager.UserManager.authenticate_user",
+            side_effect=mock_user_manager.authenticate_user,
+        ),
+        patch(
+            "common.user_manager.UserManager.get_user",
+            side_effect=mock_user_manager.get_user,
+        ),
+        patch(
+            "common.user_manager.UserManager.list_users",
+            side_effect=mock_user_manager.list_users,
+        ),
+    ):
 
         # user_manager is initialized when api_gateway is imported
         import importlib
+
         if "api_gateway" in sys.modules:
             importlib.reload(sys.modules["api_gateway"])
         import api_gateway
@@ -85,6 +95,7 @@ def client():
 # ============================================================
 # Tests for GET /api/health
 # ============================================================
+
 
 class TestHealthEndpoint:
     """Tests for GET /api/health (no authentication required)"""
@@ -122,6 +133,7 @@ class TestHealthEndpoint:
 # Tests for POST /api/login
 # ============================================================
 
+
 class TestLoginEndpoint:
     """Tests for POST /api/login"""
 
@@ -138,13 +150,12 @@ class TestLoginEndpoint:
             "username": "admin",
             "role": "admin",
             "email": "admin@example.com",
-            "full_name": "Admin User"
+            "full_name": "Admin User",
         }
 
-        response = test_client.post("/api/login", json={
-            "username": "admin",
-            "password": "SecureP@ss123!"
-        })
+        response = test_client.post(
+            "/api/login", json={"username": "admin", "password": "SecureP@ss123!"}
+        )
 
         assert response.status_code == 200
         data = response.json()
@@ -164,10 +175,9 @@ class TestLoginEndpoint:
 
         mock_um.authenticate_user.return_value = None
 
-        response = test_client.post("/api/login", json={
-            "username": "admin",
-            "password": "wrongpassword"
-        })
+        response = test_client.post(
+            "/api/login", json={"username": "admin", "password": "wrongpassword"}
+        )
 
         assert response.status_code == 401
         data = response.json()
@@ -177,10 +187,13 @@ class TestLoginEndpoint:
         """Validation error when required fields are missing"""
         test_client, _, _ = client
 
-        response = test_client.post("/api/login", json={
-            "username": "admin"
-            # password is missing
-        })
+        response = test_client.post(
+            "/api/login",
+            json={
+                "username": "admin"
+                # password is missing
+            },
+        )
 
         assert response.status_code == 422  # Validation Error
 
@@ -196,13 +209,12 @@ class TestLoginEndpoint:
             "username": "operator",
             "role": "operator",
             "email": "op@example.com",
-            "full_name": "Operator"
+            "full_name": "Operator",
         }
 
-        response = test_client.post("/api/login", json={
-            "username": "operator",
-            "password": "SecureP@ss123!"
-        })
+        response = test_client.post(
+            "/api/login", json={"username": "operator", "password": "SecureP@ss123!"}
+        )
 
         assert response.status_code == 200
         assert response.json()["role"] == "operator"
@@ -219,13 +231,12 @@ class TestLoginEndpoint:
             "username": "viewer",
             "role": "viewer",
             "email": "viewer@example.com",
-            "full_name": "Viewer"
+            "full_name": "Viewer",
         }
 
-        response = test_client.post("/api/login", json={
-            "username": "viewer",
-            "password": "SecureP@ss123!"
-        })
+        response = test_client.post(
+            "/api/login", json={"username": "viewer", "password": "SecureP@ss123!"}
+        )
 
         assert response.status_code == 200
         assert response.json()["role"] == "viewer"
@@ -234,6 +245,7 @@ class TestLoginEndpoint:
 # ============================================================
 # Tests for POST /api/refresh
 # ============================================================
+
 
 class TestRefreshEndpoint:
     """Tests for POST /api/refresh"""
@@ -251,9 +263,9 @@ class TestRefreshEndpoint:
 
         refresh_token = _make_refresh_token("admin", "admin")
 
-        response = test_client.post("/api/refresh", json={
-            "refresh_token": refresh_token
-        })
+        response = test_client.post(
+            "/api/refresh", json={"refresh_token": refresh_token}
+        )
 
         assert response.status_code == 200
         data = response.json()
@@ -266,9 +278,9 @@ class TestRefreshEndpoint:
         """Invalid refresh token is rejected"""
         test_client, _, _ = client
 
-        response = test_client.post("/api/refresh", json={
-            "refresh_token": "invalid.token.string"
-        })
+        response = test_client.post(
+            "/api/refresh", json={"refresh_token": "invalid.token.string"}
+        )
 
         assert response.status_code == 401
 
@@ -285,9 +297,9 @@ class TestRefreshEndpoint:
 
         refresh_token = _make_refresh_token("disabled_user", "viewer")
 
-        response = test_client.post("/api/refresh", json={
-            "refresh_token": refresh_token
-        })
+        response = test_client.post(
+            "/api/refresh", json={"refresh_token": refresh_token}
+        )
 
         assert response.status_code == 401
 
@@ -297,9 +309,9 @@ class TestRefreshEndpoint:
 
         access_token = _make_token("admin", "admin")
 
-        response = test_client.post("/api/refresh", json={
-            "refresh_token": access_token
-        })
+        response = test_client.post(
+            "/api/refresh", json={"refresh_token": access_token}
+        )
 
         # Access token does not have type: "refresh", so it is rejected
         assert response.status_code == 401
@@ -309,6 +321,7 @@ class TestRefreshEndpoint:
 # Tests for authenticated endpoints
 # ============================================================
 
+
 class TestAuthenticatedEndpoints:
     """Tests for endpoints requiring authentication"""
 
@@ -316,12 +329,14 @@ class TestAuthenticatedEndpoints:
         """Can access /api/me with a valid token"""
         test_client, mock_um, _ = client
 
-        mock_um.get_user.return_value = None  # Skip password change check in get_verified_user
+        mock_um.get_user.return_value = (
+            None  # Skip password change check in get_verified_user
+        )
 
         token = _make_token("admin", "admin")
-        response = test_client.get("/api/me", headers={
-            "Authorization": f"Bearer {token}"
-        })
+        response = test_client.get(
+            "/api/me", headers={"Authorization": f"Bearer {token}"}
+        )
 
         assert response.status_code == 200
         data = response.json()
@@ -341,9 +356,9 @@ class TestAuthenticatedEndpoints:
         test_client, _, _ = client
 
         token = _make_token("admin", "admin", expired=True)
-        response = test_client.get("/api/me", headers={
-            "Authorization": f"Bearer {token}"
-        })
+        response = test_client.get(
+            "/api/me", headers={"Authorization": f"Bearer {token}"}
+        )
 
         assert response.status_code == 401
 
@@ -353,16 +368,23 @@ class TestAuthenticatedEndpoints:
 
         mock_um.get_user.return_value = None
         mock_um.list_users.return_value = [
-            {"id": 1, "username": "admin", "role": "admin",
-             "email": "a@b.com", "full_name": "Admin",
-             "disabled": False, "created_at": "2026-01-01",
-             "updated_at": "2026-01-01", "last_login": None}
+            {
+                "id": 1,
+                "username": "admin",
+                "role": "admin",
+                "email": "a@b.com",
+                "full_name": "Admin",
+                "disabled": False,
+                "created_at": "2026-01-01",
+                "updated_at": "2026-01-01",
+                "last_login": None,
+            }
         ]
 
         token = _make_token("admin", "admin")
-        response = test_client.get("/api/users", headers={
-            "Authorization": f"Bearer {token}"
-        })
+        response = test_client.get(
+            "/api/users", headers={"Authorization": f"Bearer {token}"}
+        )
         assert response.status_code == 200
 
     def test_users_list_viewer_forbidden(self, client):
@@ -371,9 +393,9 @@ class TestAuthenticatedEndpoints:
         mock_um.get_user.return_value = None
 
         token = _make_token("viewer", "viewer")
-        response = test_client.get("/api/users", headers={
-            "Authorization": f"Bearer {token}"
-        })
+        response = test_client.get(
+            "/api/users", headers={"Authorization": f"Bearer {token}"}
+        )
         assert response.status_code == 403
 
     def test_users_list_operator_forbidden(self, client):
@@ -382,15 +404,16 @@ class TestAuthenticatedEndpoints:
         mock_um.get_user.return_value = None
 
         token = _make_token("operator", "operator")
-        response = test_client.get("/api/users", headers={
-            "Authorization": f"Bearer {token}"
-        })
+        response = test_client.get(
+            "/api/users", headers={"Authorization": f"Bearer {token}"}
+        )
         assert response.status_code == 403
 
 
 # ============================================================
 # Tests for POST /api/agent/{agent_name}
 # ============================================================
+
 
 class TestAgentEndpoint:
     """Tests for POST /api/agent/{agent_name}"""
@@ -404,9 +427,11 @@ class TestAgentEndpoint:
         gw.agent_rate_limiter._attempts.clear()
 
         token = _make_token("admin", "admin")
-        response = test_client.post("/api/agent/nonexistent", json={
-            "prompt": "test"
-        }, headers={"Authorization": f"Bearer {token}"})
+        response = test_client.post(
+            "/api/agent/nonexistent",
+            json={"prompt": "test"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
 
         assert response.status_code == 404
 
@@ -417,9 +442,11 @@ class TestAgentEndpoint:
         gw.agent_rate_limiter._attempts.clear()
 
         token = _make_token("viewer", "viewer")
-        response = test_client.post("/api/agent/sa2", json={
-            "prompt": "scan 192.168.1.1"
-        }, headers={"Authorization": f"Bearer {token}"})
+        response = test_client.post(
+            "/api/agent/sa2",
+            json={"prompt": "scan 192.168.1.1"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
 
         assert response.status_code == 403
 
@@ -439,9 +466,11 @@ class TestAgentEndpoint:
             mock_response.raise_for_status.return_value = None
             mock_post.return_value = mock_response
 
-            response = test_client.post("/api/agent/sa1", json={
-                "prompt": "evaluate results"
-            }, headers={"Authorization": f"Bearer {token}"})
+            response = test_client.post(
+                "/api/agent/sa1",
+                json={"prompt": "evaluate results"},
+                headers={"Authorization": f"Bearer {token}"},
+            )
 
         assert response.status_code == 200
 
@@ -460,9 +489,11 @@ class TestAgentEndpoint:
             mock_response.raise_for_status.return_value = None
             mock_post.return_value = mock_response
 
-            response = test_client.post("/api/agent/sa2", json={
-                "prompt": "scan 192.168.1.1"
-            }, headers={"Authorization": f"Bearer {token}"})
+            response = test_client.post(
+                "/api/agent/sa2",
+                json={"prompt": "scan 192.168.1.1"},
+                headers={"Authorization": f"Bearer {token}"},
+            )
 
         assert response.status_code == 200
 
@@ -473,9 +504,11 @@ class TestAgentEndpoint:
         gw.agent_rate_limiter._attempts.clear()
 
         token = _make_token("operator", "operator")
-        response = test_client.post("/api/agent/main", json={
-            "prompt": "test"
-        }, headers={"Authorization": f"Bearer {token}"})
+        response = test_client.post(
+            "/api/agent/main",
+            json={"prompt": "test"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
 
         assert response.status_code == 403
 
@@ -483,6 +516,7 @@ class TestAgentEndpoint:
 # ============================================================
 # Tests for LoginRateLimiter
 # ============================================================
+
 
 class TestLoginRateLimiter:
     """Tests for the LoginRateLimiter class"""
@@ -529,6 +563,7 @@ class TestLoginRateLimiter:
 # Tests for CORS headers
 # ============================================================
 
+
 class TestCORSHeaders:
     """Tests for CORS middleware"""
 
@@ -536,11 +571,14 @@ class TestCORSHeaders:
         """Preflight request from an allowed origin passes"""
         test_client, _, _ = client
 
-        response = test_client.options("/api/health", headers={
-            "Origin": "http://localhost:3000",
-            "Access-Control-Request-Method": "GET",
-            "Access-Control-Request-Headers": "Authorization, Content-Type",
-        })
+        response = test_client.options(
+            "/api/health",
+            headers={
+                "Origin": "http://localhost:3000",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "Authorization, Content-Type",
+            },
+        )
 
         # CORS middleware responds (200 OK)
         assert response.status_code == 200
@@ -551,10 +589,13 @@ class TestCORSHeaders:
         """CORS request from a disallowed origin is rejected"""
         test_client, _, _ = client
 
-        response = test_client.options("/api/health", headers={
-            "Origin": "http://evil-site.com",
-            "Access-Control-Request-Method": "GET",
-        })
+        response = test_client.options(
+            "/api/health",
+            headers={
+                "Origin": "http://evil-site.com",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
 
         # CORS header should not contain evil-site
         allowed_origin = response.headers.get("access-control-allow-origin", "")

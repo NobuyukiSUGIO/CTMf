@@ -12,8 +12,9 @@ import sqlite3
 import string
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, List, Dict
-from .auth import get_password_hash, verify_password, ROLES
+from typing import Dict, List, Optional
+
+from .auth import ROLES, get_password_hash, verify_password
 
 
 def validate_password_complexity(password: str) -> tuple:
@@ -87,11 +88,13 @@ class UserManager:
         alphabet = string.ascii_letters + string.digits + string.punctuation
         # Ensure minimum complexity (at least one uppercase, lowercase, digit, and special character)
         while True:
-            password = ''.join(secrets.choice(alphabet) for _ in range(length))
-            if (any(c.islower() for c in password)
-                    and any(c.isupper() for c in password)
-                    and any(c.isdigit() for c in password)
-                    and any(c in string.punctuation for c in password)):
+            password = "".join(secrets.choice(alphabet) for _ in range(length))
+            if (
+                any(c.islower() for c in password)
+                and any(c.isupper() for c in password)
+                and any(c.isdigit() for c in password)
+                and any(c in string.punctuation for c in password)
+            ):
                 return password
 
     def _create_default_users(self):
@@ -100,7 +103,9 @@ class UserManager:
         For security, passwords are randomly generated and
         written to data/initial_credentials.txt only once.
         """
-        credentials_file = Path(os.path.dirname(self.db_path)) / "initial_credentials.txt"
+        credentials_file = (
+            Path(os.path.dirname(self.db_path)) / "initial_credentials.txt"
+        )
         new_credentials = []
 
         default_users = [
@@ -125,14 +130,20 @@ class UserManager:
         if new_credentials:
             # Write passwords to file securely (permission 600)
             with open(credentials_file, "w") as f:
-                f.write("# Initial credentials (please change password after first login)\n")
+                f.write(
+                    "# Initial credentials (please change password after first login)\n"
+                )
                 f.write(f"# Generated at: {datetime.now().isoformat()}\n")
                 f.write("# Please delete this file after changing passwords\n\n")
                 for username, role, password in new_credentials:
-                    f.write(f"Username: {username}\nRole: {role}\nPassword: {password}\n\n")
+                    f.write(
+                        f"Username: {username}\nRole: {role}\nPassword: {password}\n\n"
+                    )
             os.chmod(credentials_file, 0o600)
             print(f"[WARNING] Initial passwords saved to {credentials_file}.")
-            print("[WARNING] Please change passwords after first login and delete this file.")
+            print(
+                "[WARNING] Please change passwords after first login and delete this file."
+            )
 
     def create_user(
         self,
@@ -140,7 +151,7 @@ class UserManager:
         password: str,
         role: str,
         email: Optional[str] = None,
-        full_name: Optional[str] = None
+        full_name: Optional[str] = None,
     ) -> Dict:
         """
         Create a user
@@ -160,7 +171,9 @@ class UserManager:
         """
         # Role validation
         if role not in ROLES:
-            raise ValueError(f"Invalid role: {role}. Allowed roles: {list(ROLES.keys())}")
+            raise ValueError(
+                f"Invalid role: {role}. Allowed roles: {list(ROLES.keys())}"
+            )
 
         # Password complexity validation
         valid, err_msg = validate_password_complexity(password)
@@ -172,10 +185,13 @@ class UserManager:
 
         try:
             with sqlite3.connect(self.db_path) as conn:
-                conn.execute("""
+                conn.execute(
+                    """
                     INSERT INTO users (username, password_hash, role, email, full_name)
                     VALUES (?, ?, ?, ?, ?)
-                """, (username, password_hash, role, email, full_name))
+                """,
+                    (username, password_hash, role, email, full_name),
+                )
                 conn.commit()
                 user_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
 
@@ -185,7 +201,7 @@ class UserManager:
                 "role": role,
                 "email": email,
                 "full_name": full_name,
-                "created_at": datetime.now().isoformat()
+                "created_at": datetime.now().isoformat(),
             }
 
         except sqlite3.IntegrityError:
@@ -243,7 +259,7 @@ class UserManager:
             "username": user["username"],
             "role": user["role"],
             "email": user["email"],
-            "full_name": user["full_name"]
+            "full_name": user["full_name"],
         }
 
         return user_info
@@ -251,12 +267,17 @@ class UserManager:
     def update_last_login(self, username: str):
         """Update last login timestamp"""
         with sqlite3.connect(self.db_path) as conn:
-            conn.execute("""
+            conn.execute(
+                """
                 UPDATE users SET last_login = ? WHERE username = ?
-            """, (datetime.now().isoformat(), username))
+            """,
+                (datetime.now().isoformat(), username),
+            )
             conn.commit()
 
-    def change_password(self, username: str, old_password: str, new_password: str) -> bool:
+    def change_password(
+        self, username: str, old_password: str, new_password: str
+    ) -> bool:
         """
         Change password
 
@@ -284,16 +305,21 @@ class UserManager:
         # Update (record password_changed_at for JWT token invalidation)
         now = datetime.now().isoformat()
         with sqlite3.connect(self.db_path) as conn:
-            conn.execute("""
+            conn.execute(
+                """
                 UPDATE users SET password_hash = ?, updated_at = ?, password_changed_at = ?
                 WHERE username = ?
-            """, (new_password_hash, now, now, username))
+            """,
+                (new_password_hash, now, now, username),
+            )
             conn.commit()
 
         return True
 
     # Whitelist of updatable columns (SQL injection prevention)
-    _UPDATABLE_COLUMNS = frozenset({"role", "email", "full_name", "disabled", "updated_at"})
+    _UPDATABLE_COLUMNS = frozenset(
+        {"role", "email", "full_name", "disabled", "updated_at"}
+    )
 
     def update_user(
         self,
@@ -301,7 +327,7 @@ class UserManager:
         role: Optional[str] = None,
         email: Optional[str] = None,
         full_name: Optional[str] = None,
-        disabled: Optional[bool] = None
+        disabled: Optional[bool] = None,
     ) -> bool:
         """
         Update user information

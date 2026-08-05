@@ -7,12 +7,15 @@ Tests for MITRE ATT&CK indexing:
 - Port number search
 - Keyword search
 """
-import pytest
-import os
+
 import json
+import os
 import sqlite3
 import tempfile
 from pathlib import Path
+
+import pytest
+
 from common.mitre_index import MitreAttackIndex
 
 
@@ -208,7 +211,9 @@ class TestHashValidation:
         # Different hashes
         assert hash1 != hash2
 
-    def test_index_rebuilds_on_file_change(self, mitre_index, sample_stix_file, sample_mitre_attack_data):
+    def test_index_rebuilds_on_file_change(
+        self, mitre_index, sample_stix_file, sample_mitre_attack_data
+    ):
         """Index is rebuilt when file is modified"""
         # Initial index build
         mitre_index.build_index(force=True)
@@ -277,10 +282,13 @@ class TestErrorHandling:
             index.query_by_port("22")
 
 
-@pytest.mark.parametrize("port,expected_technique", [
-    ("22", "T1110"),        # SSH → Brute Force
-    ("445", "T1021.002"),   # SMB → SMB/Windows Admin Shares
-])
+@pytest.mark.parametrize(
+    "port,expected_technique",
+    [
+        ("22", "T1110"),  # SSH → Brute Force
+        ("445", "T1021.002"),  # SMB → SMB/Windows Admin Shares
+    ],
+)
 def test_port_to_technique_mapping(port, expected_technique, mitre_index):
     """Test for port to attack technique mapping"""
     mitre_index.build_index(force=True)

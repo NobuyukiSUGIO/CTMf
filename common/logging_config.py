@@ -4,8 +4,8 @@
 Unified Log Management
 """
 
-import logging
 import json
+import logging
 import os
 from datetime import datetime
 from logging.handlers import RotatingFileHandler
@@ -14,7 +14,9 @@ from logging.handlers import RotatingFileHandler
 class StructuredLogger:
     """Logger class that outputs structured logs."""
 
-    def __init__(self, agent_name, log_dir="./logs", max_bytes=10*1024*1024, backup_count=5):
+    def __init__(
+        self, agent_name, log_dir="./logs", max_bytes=10 * 1024 * 1024, backup_count=5
+    ):
         """
         Args:
             agent_name: Agent name (e.g., "sb6_agent").
@@ -37,7 +39,7 @@ class StructuredLogger:
             filename=log_file,
             maxBytes=max_bytes,
             backupCount=backup_count,
-            encoding="utf-8"
+            encoding="utf-8",
         )
 
         # Console handler
@@ -66,7 +68,7 @@ class StructuredLogger:
             "agent": self.agent_name,
             "level": level,
             "event": event,
-            **kwargs
+            **kwargs,
         }
 
         # Output log in JSON format

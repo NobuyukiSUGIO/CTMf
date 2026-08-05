@@ -15,9 +15,15 @@ from typing import Optional
 
 from strands_tools.a2a_client import A2AClientToolProvider
 
-from common.logging_config import log_console
-from common.constants import SB3_AGENT_URL, A2A_TIMEOUT, A2A_MAX_RETRIES, A2A_BACKOFF_BASE, A2A_BACKOFF_JITTER
 from common.circuit_breaker import CircuitBreaker
+from common.constants import (
+    A2A_BACKOFF_BASE,
+    A2A_BACKOFF_JITTER,
+    A2A_MAX_RETRIES,
+    A2A_TIMEOUT,
+    SB3_AGENT_URL,
+)
+from common.logging_config import log_console
 
 
 def send_to_agent_sync(
@@ -50,6 +56,7 @@ def send_to_agent_sync(
     if sender_agent_id:
         try:
             from common.zt_middleware import zt_compute_message_hmac
+
             message_hmac = zt_compute_message_hmac(sender_agent_id, report)
         except Exception:
             pass  # Skip if ZT middleware is not initialized
@@ -57,14 +64,20 @@ def send_to_agent_sync(
     # Build message with HMAC
     if message_hmac:
         # Append HMAC header to end of message (receiver separates and verifies)
-        report_with_hmac = f"{report}\n\n---ZT-HMAC---\nSENDER:{sender_agent_id}\nHMAC:{message_hmac}"
+        report_with_hmac = (
+            f"{report}\n\n---ZT-HMAC---\nSENDER:{sender_agent_id}\nHMAC:{message_hmac}"
+        )
     else:
         report_with_hmac = report
 
     # Circuit breaker check
     if not circuit_breaker.allow_request():
         retry_after = circuit_breaker.get_retry_after()
-        log_console(agent_name, "BLOCKED", f"Connection to {target_agent_name} is temporarily blocked (retry after {retry_after:.0f} seconds)")
+        log_console(
+            agent_name,
+            "BLOCKED",
+            f"Connection to {target_agent_name} is temporarily blocked (retry after {retry_after:.0f} seconds)",
+        )
         return {"error": f"Circuit breaker is OPEN. Retry after {retry_after:.0f}s."}
 
     async def _send():
@@ -85,12 +98,21 @@ def send_to_agent_sync(
         except Exception as e:
             circuit_breaker.record_failure()
             if attempt < max_retries - 1:
-                wait_time = A2A_BACKOFF_BASE ** attempt + random.uniform(0, A2A_BACKOFF_JITTER)
-                log_console(agent_name, "RETRY",
-                            f"Failed to send to {target_agent_name} ({attempt+1}/{max_retries}): {e}. Retrying in {wait_time:.1f} seconds...")
+                wait_time = A2A_BACKOFF_BASE**attempt + random.uniform(
+                    0, A2A_BACKOFF_JITTER
+                )
+                log_console(
+                    agent_name,
+                    "RETRY",
+                    f"Failed to send to {target_agent_name} ({attempt+1}/{max_retries}): {e}. Retrying in {wait_time:.1f} seconds...",
+                )
                 time.sleep(wait_time)
             else:
-                log_console(agent_name, "ERROR", f"Failed to send to {target_agent_name} (all retries exhausted): {e}")
+                log_console(
+                    agent_name,
+                    "ERROR",
+                    f"Failed to send to {target_agent_name} (all retries exhausted): {e}",
+                )
                 return {"error": str(e)}
 
 

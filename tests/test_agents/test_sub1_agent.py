@@ -7,8 +7,10 @@ Does not test the agent itself or A2A server startup.
 Note: conftest.py (test_agents/) manages strands/boto3 mocks,
 so no individual mock setup is needed here.
 """
-import pytest
+
 from unittest.mock import patch
+
+import pytest
 
 # @tool is a passthrough in conftest.py, so direct import is possible
 from sub1_agent import evaluate_results

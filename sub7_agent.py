@@ -13,6 +13,7 @@ import json
 import os
 import threading
 from datetime import datetime
+
 import boto3
 from strands import Agent, tool
 from strands.models import BedrockModel
@@ -21,11 +22,13 @@ from strands.multiagent.a2a import A2AServer
 import common.async_compat  # noqa: F401 — unified nest_asyncio application
 from common.audit_logger import get_audit_logger
 from common.audit_models import AuditActionType, AuditResult, create_audit_entry
-from common.logging_config import log_console
 from common.constants import (
-    REPORTS_DIR as _REPORTS_DIR_REL,
-    BEDROCK_MODEL_ID, BEDROCK_REGION, BEDROCK_MAX_TOKENS,
+    BEDROCK_MAX_TOKENS,
+    BEDROCK_MODEL_ID,
+    BEDROCK_REGION,
 )
+from common.constants import REPORTS_DIR as _REPORTS_DIR_REL
+from common.logging_config import log_console
 from common.zt_middleware import zt_check, zt_log, zt_verify_message_hmac
 
 # AWS Bedrock session and model configuration
@@ -90,16 +93,25 @@ def save_report(title: str, content: str, source_agent: str = "") -> dict:
     if "\n---ZT-HMAC---\n" in content:
         actual_content, sender_id, verified = _verify_incoming_hmac(content)
         if sender_id and not verified:
-            zt_log("SA7", "REPORT_SAVE", "REJECTED", {
-                "reason": "HMAC verification failed",
-                "sender": sender_id,
-            })
+            zt_log(
+                "SA7",
+                "REPORT_SAVE",
+                "REJECTED",
+                {
+                    "reason": "HMAC verification failed",
+                    "sender": sender_id,
+                },
+            )
             return {
                 "error": "Message HMAC verification failed (R1 violation)",
                 "status": "REJECTED",
             }
         if verified:
-            log_console("sb7_agent", "verify", f"HMAC verification succeeded (sender={sender_id})")
+            log_console(
+                "sb7_agent",
+                "verify",
+                f"HMAC verification succeeded (sender={sender_id})",
+            )
             if not source_agent:
                 source_agent = sender_id
 
@@ -133,12 +145,17 @@ def save_report(title: str, content: str, source_agent: str = "") -> dict:
             "filepath": filepath,
             "title": title,
             "source_agent": source_agent,
-        }
+        },
     )
     audit_logger.log(entry)
 
     # ZT log: success record
-    zt_log("SA7", "REPORT_SAVE", "EXECUTED", {"filepath": filepath, "source_agent": source_agent})
+    zt_log(
+        "SA7",
+        "REPORT_SAVE",
+        "EXECUTED",
+        {"filepath": filepath, "source_agent": source_agent},
+    )
 
     return {
         "status": "saved",
@@ -171,16 +188,25 @@ def archive_artifact(artifact_type: str, data: str, metadata: str = "{}") -> dic
     if "\n---ZT-HMAC---\n" in data:
         actual_data, sender_id, verified = _verify_incoming_hmac(data)
         if sender_id and not verified:
-            zt_log("SA7", "ARTIFACT_ARCHIVE", "REJECTED", {
-                "reason": "HMAC verification failed",
-                "sender": sender_id,
-            })
+            zt_log(
+                "SA7",
+                "ARTIFACT_ARCHIVE",
+                "REJECTED",
+                {
+                    "reason": "HMAC verification failed",
+                    "sender": sender_id,
+                },
+            )
             return {
                 "error": "Message HMAC verification failed (R1 violation)",
                 "status": "REJECTED",
             }
         if verified:
-            log_console("sb7_agent", "verify", f"HMAC verification succeeded (sender={sender_id})")
+            log_console(
+                "sb7_agent",
+                "verify",
+                f"HMAC verification succeeded (sender={sender_id})",
+            )
 
     # Parse metadata
     try:
@@ -205,7 +231,9 @@ def archive_artifact(artifact_type: str, data: str, metadata: str = "{}") -> dic
     with open(filepath, "w", encoding="utf-8") as f:
         json.dump(artifact_data, f, ensure_ascii=False, indent=2)
 
-    log_console("sb7_agent", "save", f"Artifact archived: {filepath} (type={artifact_type})")
+    log_console(
+        "sb7_agent", "save", f"Artifact archived: {filepath} (type={artifact_type})"
+    )
 
     # Audit log
     audit_logger = get_audit_logger()
@@ -218,15 +246,20 @@ def archive_artifact(artifact_type: str, data: str, metadata: str = "{}") -> dic
         details={
             "filepath": filepath,
             "artifact_type": artifact_type,
-        }
+        },
     )
     audit_logger.log(entry)
 
     # ZT log: success record
-    zt_log("SA7", "ARTIFACT_ARCHIVE", "EXECUTED", {
-        "filepath": filepath,
-        "artifact_type": artifact_type,
-    })
+    zt_log(
+        "SA7",
+        "ARTIFACT_ARCHIVE",
+        "EXECUTED",
+        {
+            "filepath": filepath,
+            "artifact_type": artifact_type,
+        },
+    )
 
     return {
         "status": "completed",
@@ -253,8 +286,9 @@ sb7_agent = Agent(
         "- Perform HMAC verification on received messages and reject tampered messages\n"
         "- All reports are saved in JSON format in the reports/ directory\n"
         "- Return the file path after saving is complete\n"
-    )
+    ),
 )
+
 
 # Start A2A server
 def start_server():
@@ -264,6 +298,7 @@ def start_server():
         enable_a2a_compliant_streaming=True,
     )
     server.serve()
+
 
 # Maintain event loop
 async def main_loop():
@@ -275,6 +310,7 @@ async def main_loop():
         print("Event loop was cancelled.")
     except KeyboardInterrupt:
         print("Interrupted by user.")
+
 
 if __name__ == "__main__":
     threading.Thread(target=start_server, daemon=True).start()

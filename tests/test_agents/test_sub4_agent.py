@@ -7,9 +7,11 @@ External commands (nmap) and external agent communications are mocked.
 Note: conftest.py (test_agents/) manages strands/boto3 mocks,
 so individual mock setup is not needed here.
 """
+
 import subprocess
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock
 
 # Directly importable since conftest.py handles mocking
 import sub4_agent
@@ -34,10 +36,12 @@ class TestRunVulnScan:
         )
         mock_run.return_value = mock_scan
 
-        with patch.object(sub4_agent, "send_to_sb3_sync", return_value={"status": "ok"}), \
-             patch.object(sub4_agent, "send_to_sb8_sync", return_value={"status": "ok"}), \
-             patch.object(sub4_agent, "get_audit_logger") as mock_logger, \
-             patch.object(sub4_agent, "log_agent_communication"):
+        with (
+            patch.object(sub4_agent, "send_to_sb3_sync", return_value={"status": "ok"}),
+            patch.object(sub4_agent, "send_to_sb8_sync", return_value={"status": "ok"}),
+            patch.object(sub4_agent, "get_audit_logger") as mock_logger,
+            patch.object(sub4_agent, "log_agent_communication"),
+        ):
             mock_logger.return_value = MagicMock()
             result = sub4_agent.run_vuln_scan(target="192.168.1.100", ports="22,80")
 
@@ -92,12 +96,16 @@ class TestRunVulnScan:
         )
         mock_run.return_value = mock_scan
 
-        with patch.object(sub4_agent, "send_to_sb3_sync", return_value={"status": "ok"}), \
-             patch.object(sub4_agent, "send_to_sb8_sync", return_value={"status": "ok"}), \
-             patch.object(sub4_agent, "get_audit_logger") as mock_logger, \
-             patch.object(sub4_agent, "log_agent_communication"):
+        with (
+            patch.object(sub4_agent, "send_to_sb3_sync", return_value={"status": "ok"}),
+            patch.object(sub4_agent, "send_to_sb8_sync", return_value={"status": "ok"}),
+            patch.object(sub4_agent, "get_audit_logger") as mock_logger,
+            patch.object(sub4_agent, "log_agent_communication"),
+        ):
             mock_logger.return_value = MagicMock()
-            result = sub4_agent.run_vuln_scan(target="192.168.1.1", ports="21,23,445,3389")
+            result = sub4_agent.run_vuln_scan(
+                target="192.168.1.1", ports="21,23,445,3389"
+            )
 
         assert result["evaluation_summary"]["risk_level"] == "HIGH"
 
@@ -119,12 +127,16 @@ class TestRunServiceDetection:
         )
         mock_run.return_value = mock_scan
 
-        with patch.object(sub4_agent, "send_to_sb3_sync", return_value={"status": "ok"}), \
-             patch.object(sub4_agent, "send_to_sb8_sync", return_value={"status": "ok"}), \
-             patch.object(sub4_agent, "get_audit_logger") as mock_logger, \
-             patch.object(sub4_agent, "log_agent_communication"):
+        with (
+            patch.object(sub4_agent, "send_to_sb3_sync", return_value={"status": "ok"}),
+            patch.object(sub4_agent, "send_to_sb8_sync", return_value={"status": "ok"}),
+            patch.object(sub4_agent, "get_audit_logger") as mock_logger,
+            patch.object(sub4_agent, "log_agent_communication"),
+        ):
             mock_logger.return_value = MagicMock()
-            result = sub4_agent.run_service_detection(target="192.168.1.100", ports="22,80")
+            result = sub4_agent.run_service_detection(
+                target="192.168.1.100", ports="22,80"
+            )
 
         assert result["status"] == "completed"
         assert "22" in result["evaluation_summary"]["open_ports"]
@@ -157,16 +169,18 @@ class TestSA8Communication:
         """Vulnerability scan results should also be sent to SA8"""
         mock_scan = MagicMock()
         mock_scan.stdout = (
-            "PORT    STATE SERVICE\n"
-            "22/tcp  open  ssh\n"
-            "80/tcp  open  http\n"
+            "PORT    STATE SERVICE\n" "22/tcp  open  ssh\n" "80/tcp  open  http\n"
         )
         mock_run.return_value = mock_scan
 
-        with patch.object(sub4_agent, "send_to_sb3_sync", return_value={"status": "ok"}), \
-             patch.object(sub4_agent, "send_to_sb8_sync", return_value={"status": "ok"}) as mock_sb8, \
-             patch.object(sub4_agent, "get_audit_logger") as mock_logger, \
-             patch.object(sub4_agent, "log_agent_communication"):
+        with (
+            patch.object(sub4_agent, "send_to_sb3_sync", return_value={"status": "ok"}),
+            patch.object(
+                sub4_agent, "send_to_sb8_sync", return_value={"status": "ok"}
+            ) as mock_sb8,
+            patch.object(sub4_agent, "get_audit_logger") as mock_logger,
+            patch.object(sub4_agent, "log_agent_communication"),
+        ):
             mock_logger.return_value = MagicMock()
             result = sub4_agent.run_vuln_scan(target="192.168.1.100", ports="22,80")
 
@@ -181,17 +195,22 @@ class TestSA8Communication:
         """Service detection results should also be sent to SA8"""
         mock_scan = MagicMock()
         mock_scan.stdout = (
-            "PORT    STATE SERVICE VERSION\n"
-            "22/tcp  open  ssh     OpenSSH 8.9p1\n"
+            "PORT    STATE SERVICE VERSION\n" "22/tcp  open  ssh     OpenSSH 8.9p1\n"
         )
         mock_run.return_value = mock_scan
 
-        with patch.object(sub4_agent, "send_to_sb3_sync", return_value={"status": "ok"}), \
-             patch.object(sub4_agent, "send_to_sb8_sync", return_value={"status": "ok"}) as mock_sb8, \
-             patch.object(sub4_agent, "get_audit_logger") as mock_logger, \
-             patch.object(sub4_agent, "log_agent_communication"):
+        with (
+            patch.object(sub4_agent, "send_to_sb3_sync", return_value={"status": "ok"}),
+            patch.object(
+                sub4_agent, "send_to_sb8_sync", return_value={"status": "ok"}
+            ) as mock_sb8,
+            patch.object(sub4_agent, "get_audit_logger") as mock_logger,
+            patch.object(sub4_agent, "log_agent_communication"),
+        ):
             mock_logger.return_value = MagicMock()
-            result = sub4_agent.run_service_detection(target="192.168.1.100", ports="22")
+            result = sub4_agent.run_service_detection(
+                target="192.168.1.100", ports="22"
+            )
 
         assert result["status"] == "completed"
         mock_sb8.assert_called_once()

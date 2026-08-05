@@ -1,6 +1,7 @@
 import asyncio
 import os
 import threading
+
 import boto3
 from strands import Agent
 from strands.models import BedrockModel
@@ -8,11 +9,15 @@ from strands.multiagent.a2a import A2AServer
 from strands_tools.a2a_client import A2AClientToolProvider
 
 import common.async_compat  # noqa: F401 — unified nest_asyncio application
-from common.logging_config import log_console
 from common.constants import (
-    CONSENT_DOC, SUB_AGENT_URLS,
-    A2A_TIMEOUT, BEDROCK_MODEL_ID, BEDROCK_REGION, BEDROCK_MAX_TOKENS,
+    A2A_TIMEOUT,
+    BEDROCK_MAX_TOKENS,
+    BEDROCK_MODEL_ID,
+    BEDROCK_REGION,
+    CONSENT_DOC,
+    SUB_AGENT_URLS,
 )
+from common.logging_config import log_console
 
 # AWS Bedrock session and model configuration
 session = boto3.Session(region_name=BEDROCK_REGION)
@@ -31,10 +36,14 @@ def check_consent_document() -> bool:
     """Confirm the existence of the security monitoring consent document."""
     consent_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), CONSENT_DOC)
     if os.path.exists(consent_path):
-        log_console("main_agent", "confirm", f"Consent document confirmed: {CONSENT_DOC}")
+        log_console(
+            "main_agent", "confirm", f"Consent document confirmed: {CONSENT_DOC}"
+        )
         return True
     else:
-        log_console("main_agent", "warning", f"Consent document not found: {CONSENT_DOC}")
+        log_console(
+            "main_agent", "warning", f"Consent document not found: {CONSENT_DOC}"
+        )
         return False
 
 
@@ -143,12 +152,13 @@ def create_main_agent(consent_verified: bool) -> Agent:
             "- Execution is assumed to be in a virtual environment (such as Metasploitable3 on VirtualBox)\n"
             "- If scan results indicate risks, also present countermeasures\n"
             "- Explicit user permission is required to execute countermeasures\n"
-        )
+        ),
     )
 
 
 # Start A2A server (in a separate thread)
 main_agent = None
+
 
 def start_server():
     global main_agent
@@ -181,13 +191,19 @@ async def main_loop():
     except Exception as e:
         log_console("main_agent", "warning", f"Agent detection failed: {e}")
 
-    if hasattr(provider, '_discovered_agents'):
+    if hasattr(provider, "_discovered_agents"):
         for agent_url, card in provider._discovered_agents.items():
-            log_console("main_agent", "detect", f"Agent discovered: {card.name} ({agent_url})")
+            log_console(
+                "main_agent", "detect", f"Agent discovered: {card.name} ({agent_url})"
+            )
             discovered_count += 1
 
     if discovered_count == 0:
-        log_console("main_agent", "warning", "No sub-agents detected. Please confirm the startup order.")
+        log_console(
+            "main_agent",
+            "warning",
+            "No sub-agents detected. Please confirm the startup order.",
+        )
 
     print("=" * 60)
     print(" Security Monitoring AI Agent System")
@@ -195,7 +211,9 @@ async def main_loop():
     if consent_verified:
         print(" [Consent Document: Confirmed]")
     else:
-        print(" [Consent Document: Not Confirmed - Confirmation required before diagnostics]")
+        print(
+            " [Consent Document: Not Confirmed - Confirmation required before diagnostics]"
+        )
     print(f" [Detected Agents: {discovered_count}]")
     if INTERACTIVE_MODE:
         print(" [Mode: Interactive]")
@@ -219,7 +237,11 @@ async def main_loop():
                 try:
                     main_agent(prompt)
                 except Exception as e:
-                    log_console("main_agent", "error", f"An error occurred during processing: {e}")
+                    log_console(
+                        "main_agent",
+                        "error",
+                        f"An error occurred during processing: {e}",
+                    )
                     print("\nAn error occurred. Please try again.")
                 print("\n" + "=" * 40)
         except KeyboardInterrupt:
@@ -236,6 +258,7 @@ async def main_loop():
         except KeyboardInterrupt:
             log_console("main_agent", "stop", "Interrupted by user.")
             print("\nShutting down main agent.")
+
 
 if __name__ == "__main__":
     threading.Thread(target=start_server, daemon=True).start()

@@ -11,21 +11,22 @@ Tests cover:
 
 import os
 import sys
-import pytest
-from unittest.mock import patch
 
 # Ensure project root is on the path
 from pathlib import Path
+from unittest.mock import patch
+
+import pytest
 
 PROJECT_ROOT = str(Path(__file__).resolve().parents[2])
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from common.validators import (
-    validate_target,
+    validate_log_path,
     validate_ports,
     validate_scan_type,
-    validate_log_path,
+    validate_target,
 )
 
 

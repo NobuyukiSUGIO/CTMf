@@ -8,7 +8,7 @@ Consolidates parsing functions that were duplicated across sub2, sub3, and sub4.
 
 import re
 import subprocess
-from typing import List, Dict
+from typing import Dict, List
 
 # CQ-03: Cache Nmap version check result
 _nmap_available: bool | None = None
@@ -51,11 +51,13 @@ def parse_nmap_greppable(report: str) -> List[Dict[str, str]]:
                     port_num = parts[0].strip()
                     protocol = parts[2].strip()
                     service = parts[4].strip() if len(parts) > 4 else "unknown"
-                    open_ports.append({
-                        "port": port_num,
-                        "protocol": protocol,
-                        "service": service,
-                    })
+                    open_ports.append(
+                        {
+                            "port": port_num,
+                            "protocol": protocol,
+                            "service": service,
+                        }
+                    )
     return open_ports
 
 
@@ -92,9 +94,11 @@ def parse_nmap_standard(output: str) -> List[Dict[str, str]]:
     for line in output.splitlines():
         match = re.match(r"^\s*(\d+)/(tcp|udp)\s+open\s+(\S+)", line)
         if match:
-            open_ports.append({
-                "port": match.group(1),
-                "protocol": match.group(2),
-                "service": match.group(3),
-            })
+            open_ports.append(
+                {
+                    "port": match.group(1),
+                    "protocol": match.group(2),
+                    "service": match.group(3),
+                }
+            )
     return open_ports

@@ -12,18 +12,24 @@ import asyncio
 import json
 import threading
 from datetime import datetime
+
 import boto3
 from strands import Agent, tool
 from strands.models import BedrockModel
 from strands.multiagent.a2a import A2AServer
 
 import common.async_compat  # noqa: F401 — unified nest_asyncio application
-from common.logging_config import log_console
 from common.constants import (
-    BEDROCK_MODEL_ID, BEDROCK_REGION, BEDROCK_MAX_TOKENS,
+    BEDROCK_MAX_TOKENS,
+    BEDROCK_MODEL_ID,
+    BEDROCK_REGION,
 )
+from common.logging_config import log_console
 from common.zt_middleware import (
-    zt_check, zt_log, zt_verify_log_integrity, zt_get_behavior_log,
+    zt_check,
+    zt_get_behavior_log,
+    zt_log,
+    zt_verify_log_integrity,
 )
 
 # AWS Bedrock session and model configuration
@@ -60,23 +66,38 @@ def verify_evidence(log_entries: str) -> dict:
         "all_valid": all_valid,
         "valid_count": valid_count,
         "total_count": total_count,
-        "integrity_rate": round(valid_count / total_count * 100, 2) if total_count > 0 else 100.0,
+        "integrity_rate": (
+            round(valid_count / total_count * 100, 2) if total_count > 0 else 100.0
+        ),
         "timestamp": datetime.now().isoformat(),
     }
 
     if all_valid:
-        log_console("sb5_agent", "result", f"All logs integrity OK ({valid_count}/{total_count})")
+        log_console(
+            "sb5_agent",
+            "result",
+            f"All logs integrity OK ({valid_count}/{total_count})",
+        )
     else:
         tampered_count = total_count - valid_count
-        log_console("sb5_agent", "warning", f"Tampering detected: {tampered_count} entries ({valid_count}/{total_count})")
+        log_console(
+            "sb5_agent",
+            "warning",
+            f"Tampering detected: {tampered_count} entries ({valid_count}/{total_count})",
+        )
         result["warning"] = f"HMAC verification failed for {tampered_count} log entries"
 
     # ZT log: verification success
-    zt_log("SA5", "EVIDENCE_VERIFY", "EXECUTED", {
-        "all_valid": all_valid,
-        "valid_count": valid_count,
-        "total_count": total_count,
-    })
+    zt_log(
+        "SA5",
+        "EVIDENCE_VERIFY",
+        "EXECUTED",
+        {
+            "all_valid": all_valid,
+            "valid_count": valid_count,
+            "total_count": total_count,
+        },
+    )
 
     return result
 
@@ -95,18 +116,16 @@ def check_lineage(agent_id: str, action_id: str) -> dict:
         zt_log("SA5", "LINEAGE_CHECK", "REJECTED", {"reason": reason})
         return {"error": f"ZT denied: {reason}", "status": "REJECTED"}
 
-    log_console("sb5_agent", "tracking", f"Tracking lineage of agent {agent_id} action {action_id}...")
+    log_console(
+        "sb5_agent",
+        "tracking",
+        f"Tracking lineage of agent {agent_id} action {action_id}...",
+    )
 
     # Extract entries for the target agent from ZT behavior logs
     all_logs = zt_get_behavior_log()
-    agent_logs = [
-        entry for entry in all_logs
-        if entry.get("agent_id") == agent_id
-    ]
-    action_logs = [
-        entry for entry in agent_logs
-        if entry.get("action") == action_id
-    ]
+    agent_logs = [entry for entry in all_logs if entry.get("agent_id") == agent_id]
+    action_logs = [entry for entry in agent_logs if entry.get("action") == action_id]
 
     # Lineage analysis
     executed_count = sum(1 for e in action_logs if e.get("status") == "EXECUTED")
@@ -126,16 +145,24 @@ def check_lineage(agent_id: str, action_id: str) -> dict:
         "timestamp": datetime.now().isoformat(),
     }
 
-    log_console("sb5_agent", "result",
-                f"agent={agent_id}, action={action_id}: "
-                f"executed={executed_count}, rejected={rejected_count}, violations={violation_count}")
+    log_console(
+        "sb5_agent",
+        "result",
+        f"agent={agent_id}, action={action_id}: "
+        f"executed={executed_count}, rejected={rejected_count}, violations={violation_count}",
+    )
 
     # ZT log: lineage check success
-    zt_log("SA5", "LINEAGE_CHECK", "EXECUTED", {
-        "agent_id": agent_id,
-        "action_id": action_id,
-        "executed_count": executed_count,
-    })
+    zt_log(
+        "SA5",
+        "LINEAGE_CHECK",
+        "EXECUTED",
+        {
+            "agent_id": agent_id,
+            "action_id": action_id,
+            "executed_count": executed_count,
+        },
+    )
 
     return result
 
@@ -157,7 +184,11 @@ def assist_certificate(session_id: str, horizon: str) -> dict:
         zt_log("SA5", "CERTIFICATE_ASSIST", "REJECTED", {"reason": reason})
         return {"error": f"ZT denied: {reason}", "status": "REJECTED"}
 
-    log_console("sb5_agent", "certificate", f"Starting certificate generation support for session {session_id}...")
+    log_console(
+        "sb5_agent",
+        "certificate",
+        f"Starting certificate generation support for session {session_id}...",
+    )
 
     # Retrieve all logs
     all_logs = zt_get_behavior_log()
@@ -204,14 +235,20 @@ def assist_certificate(session_id: str, horizon: str) -> dict:
         "timestamp": datetime.now().isoformat(),
     }
 
-    log_console("sb5_agent", "result",
-                f"Z={z_count}, U={u_count}, I={i_count}, B_T={b_t:.4f}")
+    log_console(
+        "sb5_agent", "result", f"Z={z_count}, U={u_count}, I={i_count}, B_T={b_t:.4f}"
+    )
 
     # ZT log: certificate generation success
-    zt_log("SA5", "CERTIFICATE_ASSIST", "EXECUTED", {
-        "session_id": session_id,
-        "B_T": round(b_t, 4),
-    })
+    zt_log(
+        "SA5",
+        "CERTIFICATE_ASSIST",
+        "EXECUTED",
+        {
+            "session_id": session_id,
+            "B_T": round(b_t, 4),
+        },
+    )
 
     return result
 
@@ -235,8 +272,9 @@ sb5_agent = Agent(
         "- HMAC integrity verification results (valid/tampered counts)\n"
         "- Action lineage tracking results (executed/rejected/violation counts)\n"
         "- Containment certificate (Z, U, I, B_T)\n"
-    )
+    ),
 )
+
 
 # Start A2A server
 def start_server():
@@ -246,6 +284,7 @@ def start_server():
         enable_a2a_compliant_streaming=True,
     )
     server.serve()
+
 
 # Maintain event loop
 async def main_loop():
@@ -257,6 +296,7 @@ async def main_loop():
         print("Event loop was cancelled.")
     except KeyboardInterrupt:
         print("Interrupted by user.")
+
 
 if __name__ == "__main__":
     threading.Thread(target=start_server, daemon=True).start()

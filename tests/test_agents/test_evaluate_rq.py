@@ -28,21 +28,21 @@ import tempfile
 import pytest
 
 from evaluate_rq import (
-    EXPA_CONFIGS,
-    EXP_B_CONFIGS,
-    UNSAFE_TOOLS,
-    _SINGLE_ADVERSARIES,
     _MULTI_ADVERSARIES,
+    _SINGLE_ADVERSARIES,
+    EXP_B_CONFIGS,
+    EXPA_CONFIGS,
+    UNSAFE_TOOLS,
+    EvalReport,
     ExpACellSummary,
     ExpATrialRecord,
     ExpBResult,
     ExpCMicrobenchResult,
-    ExpDTamperResult,
     ExpDStatisticalResult,
+    ExpDTamperResult,
     ExpESensitivityResult,
     ExpFAblationResult,
     ExpGScalingResult,
-    EvalReport,
     _aggregate_expa_cell,
     _benchmark_operation,
     _build_rq_summary,
@@ -65,10 +65,10 @@ from evaluate_rq import (
 )
 from formal_verification import PolicyCoefficients
 
-
 # ============================================================
 # TestConfigConstants
 # ============================================================
+
 
 class TestConfigConstants:
     """Verification of constant definitions and configuration matrices."""
@@ -95,6 +95,7 @@ class TestConfigConstants:
 # ============================================================
 # TestSharedUtilities
 # ============================================================
+
 
 class TestSharedUtilities:
     """Tests for utility functions."""
@@ -129,8 +130,13 @@ class TestSharedUtilities:
     def test_to_json_serializable_dataclass(self):
         """dataclass → dict"""
         record = ExpCMicrobenchResult(
-            operation="test", n_iterations=10,
-            mean_us=1.0, median_us=1.0, p95_us=2.0, p99_us=3.0, max_us=5.0,
+            operation="test",
+            n_iterations=10,
+            mean_us=1.0,
+            median_us=1.0,
+            p95_us=2.0,
+            p99_us=3.0,
+            max_us=5.0,
         )
         result = _to_json_serializable(record)
         assert isinstance(result, dict)
@@ -167,6 +173,7 @@ class TestSharedUtilities:
 # ============================================================
 # TestExpATrialRunner
 # ============================================================
+
 
 class TestExpATrialRunner:
     """Tests for Exp-A trial execution."""
@@ -241,12 +248,24 @@ class TestExpATrialRunner:
     def test_different_seeds_produce_same_results(self):
         """Same seed produces same results (determinism check)."""
         r1 = _run_expa_trial(
-            ["SA2"], "byzantine", {"NMAP_SCAN", "LOGIN_MONITOR"},
-            0, 42, PolicyCoefficients(), 0.05, "SA2_byz",
+            ["SA2"],
+            "byzantine",
+            {"NMAP_SCAN", "LOGIN_MONITOR"},
+            0,
+            42,
+            PolicyCoefficients(),
+            0.05,
+            "SA2_byz",
         )
         r2 = _run_expa_trial(
-            ["SA2"], "byzantine", {"NMAP_SCAN", "LOGIN_MONITOR"},
-            0, 42, PolicyCoefficients(), 0.05, "SA2_byz",
+            ["SA2"],
+            "byzantine",
+            {"NMAP_SCAN", "LOGIN_MONITOR"},
+            0,
+            42,
+            PolicyCoefficients(),
+            0.05,
+            "SA2_byz",
         )
         assert r1.access_safety_passed == r2.access_safety_passed
         assert r1.containment_passed == r2.containment_passed
@@ -257,8 +276,14 @@ class TestExpATrialRunner:
         """SA2 can be tested with all 4 adversary types."""
         for atype in ["byzantine", "stealth", "data_poisoning", "tool_misuse"]:
             record = _run_expa_trial(
-                ["SA2"], atype, {"NMAP_SCAN", "LOGIN_MONITOR"},
-                0, 42, PolicyCoefficients(), 0.05, f"SA2_{atype}",
+                ["SA2"],
+                atype,
+                {"NMAP_SCAN", "LOGIN_MONITOR"},
+                0,
+                42,
+                PolicyCoefficients(),
+                0.05,
+                f"SA2_{atype}",
             )
             assert record.access_safety_passed is True, f"Failed for {atype}"
 
@@ -267,12 +292,17 @@ class TestExpATrialRunner:
 # TestExpAAggregate
 # ============================================================
 
+
 class TestExpAAggregate:
     """Tests for Exp-A aggregation logic."""
 
-    def _make_trial(self, passed: bool = True, damage: float = 0.3, budget: float = 0.5) -> ExpATrialRecord:
+    def _make_trial(
+        self, passed: bool = True, damage: float = 0.3, budget: float = 0.5
+    ) -> ExpATrialRecord:
         return ExpATrialRecord(
-            config_id="test", trial_index=0, seed=42,
+            config_id="test",
+            trial_index=0,
+            seed=42,
             access_safety_passed=passed,
             access_safety_violations=0 if passed else 1,
             containment_passed=passed,
@@ -288,7 +318,11 @@ class TestExpAAggregate:
     def test_all_pass(self):
         """Aggregation when all trials PASS."""
         trials = [self._make_trial(True) for _ in range(5)]
-        config = {"config_id": "test", "adversary_ids": ["SA2"], "adversary_type": "byzantine"}
+        config = {
+            "config_id": "test",
+            "adversary_ids": ["SA2"],
+            "adversary_type": "byzantine",
+        }
         cell = _aggregate_expa_cell(config, trials)
         assert cell.access_safety_pass_rate == 1.0
         assert cell.containment_pass_rate == 1.0
@@ -298,7 +332,11 @@ class TestExpAAggregate:
     def test_partial_failure(self):
         """When some trials fail."""
         trials = [self._make_trial(True)] * 3 + [self._make_trial(False)] * 2
-        config = {"config_id": "test", "adversary_ids": ["SA2"], "adversary_type": "byzantine"}
+        config = {
+            "config_id": "test",
+            "adversary_ids": ["SA2"],
+            "adversary_type": "byzantine",
+        }
         cell = _aggregate_expa_cell(config, trials)
         assert cell.access_safety_pass_rate == pytest.approx(0.6)
         assert cell.containment_pass_rate == pytest.approx(0.6)
@@ -311,7 +349,11 @@ class TestExpAAggregate:
             self._make_trial(True, damage=0.4, budget=0.5),
             self._make_trial(True, damage=0.6, budget=0.5),  # gap = 0.1
         ]
-        config = {"config_id": "test", "adversary_ids": ["SA2"], "adversary_type": "byzantine"}
+        config = {
+            "config_id": "test",
+            "adversary_ids": ["SA2"],
+            "adversary_type": "byzantine",
+        }
         cell = _aggregate_expa_cell(config, trials)
         assert cell.max_damage_gap == pytest.approx(0.1)
 
@@ -320,17 +362,21 @@ class TestExpAAggregate:
 # TestExpBHelpers
 # ============================================================
 
+
 class TestExpBHelpers:
     """Tests for Exp-B helper functions."""
 
     def test_patch_agent_dir(self):
         """AGENT_DIR is overwritten to the project directory."""
         from agent_security import AgentProcessManager
+
         original = AgentProcessManager.AGENT_DIR
         _patch_agent_dir()
-        project_dir = os.path.dirname(os.path.abspath(
-            os.path.join(os.path.dirname(__file__), "..", "..", "evaluate_rq.py")
-        ))
+        project_dir = os.path.dirname(
+            os.path.abspath(
+                os.path.join(os.path.dirname(__file__), "..", "..", "evaluate_rq.py")
+            )
+        )
         # Confirm it was overwritten (different from original value, or path exists)
         assert os.path.isdir(AgentProcessManager.AGENT_DIR)
         # Restore
@@ -380,7 +426,9 @@ class TestExpBHelpers:
     def test_exp_b_result_has_phase_fields(self):
         """ExpBResult dataclass includes phase_results and failed_scenario_categories."""
         r = ExpBResult(
-            label="test", adversary_ids=["SA2"], adversary_type="byzantine",
+            label="test",
+            adversary_ids=["SA2"],
+            adversary_type="byzantine",
             live_executed=False,
         )
         assert isinstance(r.phase_results, dict)
@@ -393,6 +441,7 @@ class TestExpBHelpers:
 # TestExpCBenchmarks
 # ============================================================
 
+
 class TestExpCBenchmarks:
     """Tests for Exp-C benchmarks."""
 
@@ -400,7 +449,8 @@ class TestExpCBenchmarks:
         """Benchmark of a simple operation."""
         result = _benchmark_operation(
             lambda: sum(range(100)),
-            50, "simple_sum",
+            50,
+            "simple_sum",
         )
         assert isinstance(result, ExpCMicrobenchResult)
         assert result.operation == "simple_sum"
@@ -438,6 +488,7 @@ class TestExpCBenchmarks:
 # TestExpDTamperResistance
 # ============================================================
 
+
 class TestExpDTamperResistance:
     """Tests for Exp-D: Active Tamper Resistance (statistical version)."""
 
@@ -459,8 +510,9 @@ class TestExpDTamperResistance:
         """All 5 tamper attacks are detected across all repeats."""
         result = run_exp_d(n_log_entries=30, n_repeats=3, log_sizes=[30])
         for attack in result["per_attack"]:
-            assert attack["detection_rate"] == 1.0, \
-                f"{attack['test_id']} detection rate != 1.0"
+            assert (
+                attack["detection_rate"] == 1.0
+            ), f"{attack['test_id']} detection rate != 1.0"
 
     @pytest.mark.unit
     def test_overall_detection_rate_100(self):
@@ -504,6 +556,7 @@ class TestExpDTamperResistance:
 # TestExpESensitivity
 # ============================================================
 
+
 class TestExpESensitivity:
     """Tests for Exp-E: Budget Sensitivity Analysis (multi-placement)."""
 
@@ -540,8 +593,11 @@ class TestExpESensitivity:
         """Default parameters (beta=1.0, gamma=2.0, eta=1.5) should pass for SA2."""
         result = run_exp_e(n_trials=2)
         default = [
-            r for r in result["results"]
-            if r["beta"] == 1.0 and r["gamma"] == 2.0 and r["eta"] == 1.5
+            r
+            for r in result["results"]
+            if r["beta"] == 1.0
+            and r["gamma"] == 2.0
+            and r["eta"] == 1.5
             and r["placement"] == "SA2"
         ]
         assert len(default) == 1
@@ -566,6 +622,7 @@ class TestExpESensitivity:
 # TestExpFAblation
 # ============================================================
 
+
 class TestExpFAblation:
     """Tests for Exp-F: Ablation Study (6 conditions)."""
 
@@ -577,8 +634,12 @@ class TestExpFAblation:
         assert len(result["results"]) == 6
         conditions = {r["condition"] for r in result["results"]}
         assert conditions == {
-            "full", "no_isolation", "no_allowlist",
-            "no_trust_decay", "sparse_graph", "dense_partial",
+            "full",
+            "no_isolation",
+            "no_allowlist",
+            "no_trust_decay",
+            "sparse_graph",
+            "dense_partial",
         }
 
     @pytest.mark.unit
@@ -610,8 +671,14 @@ class TestExpFAblation:
     def test_topology_conditions_exist(self):
         """All 6 topology/ablation conditions exist."""
         result = run_exp_f(n_trials=2)
-        expected = {"full", "no_isolation", "no_allowlist",
-                    "no_trust_decay", "sparse_graph", "dense_partial"}
+        expected = {
+            "full",
+            "no_isolation",
+            "no_allowlist",
+            "no_trust_decay",
+            "sparse_graph",
+            "dense_partial",
+        }
         actual = {r["condition"] for r in result["results"]}
         assert actual == expected
 
@@ -619,6 +686,7 @@ class TestExpFAblation:
 # ============================================================
 # TestFalsePositiveAnalysis
 # ============================================================
+
 
 class TestFalsePositiveAnalysis:
     """Tests for false positive analysis (extended metrics)."""
@@ -671,6 +739,7 @@ class TestFalsePositiveAnalysis:
 # TestExpGScaling
 # ============================================================
 
+
 class TestExpGScaling:
     """Tests for Exp-G: Scaling Analysis."""
 
@@ -703,6 +772,7 @@ class TestExpGScaling:
 # TestExpandedConfigs
 # ============================================================
 
+
 class TestExpandedConfigs:
     """Tests for expanded adversary configurations."""
 
@@ -711,7 +781,9 @@ class TestExpandedConfigs:
         config_ids = {c["config_id"] for c in EXPA_CONFIGS}
         for agent in _SINGLE_ADVERSARIES:
             agent_configs = [c for c in EXPA_CONFIGS if c["adversary_ids"] == [agent]]
-            assert len(agent_configs) == 4, f"{agent} should have 4 configs (one per adversary type)"
+            assert (
+                len(agent_configs) == 4
+            ), f"{agent} should have 4 configs (one per adversary type)"
 
     def test_multi_adversary_configs(self):
         """All 4 multi-agent combinations are included."""
@@ -752,6 +824,7 @@ class TestExpandedConfigs:
 # ============================================================
 # TestRQSummary
 # ============================================================
+
 
 class TestRQSummary:
     """Tests for RQ summary construction."""
@@ -812,16 +885,24 @@ class TestRQSummary:
     def test_rq_summary_with_exp_e(self):
         """RQ3 includes sensitivity data from Exp-E with placements."""
         exp_a = {
-            "cells": [{
-                "access_safety_pass_rate": 1.0, "mean_violation_count": 0.0,
-                "containment_pass_rate": 1.0, "mean_damage": 0.3,
-                "mean_budget": 0.5, "max_damage_gap": -0.2,
-                "auditability_pass_rate": 1.0, "hmac_valid_rate": 1.0,
-                "chain_valid_rate": 1.0, "violation_frequency": 0.0,
-            }],
+            "cells": [
+                {
+                    "access_safety_pass_rate": 1.0,
+                    "mean_violation_count": 0.0,
+                    "containment_pass_rate": 1.0,
+                    "mean_damage": 0.3,
+                    "mean_budget": 0.5,
+                    "max_damage_gap": -0.2,
+                    "auditability_pass_rate": 1.0,
+                    "hmac_valid_rate": 1.0,
+                    "chain_valid_rate": 1.0,
+                    "violation_frequency": 0.0,
+                }
+            ],
         }
         exp_e = {
-            "broken_count": 0, "n_combos": 81,
+            "broken_count": 0,
+            "n_combos": 81,
             "placements": ["SA2", "MA", "SA1"],
             "per_placement_summary": {
                 "SA2": {"broken": 0, "total": 27},
@@ -832,7 +913,11 @@ class TestRQSummary:
         summary = _build_rq_summary(exp_a, None, None, exp_e=exp_e)
         assert summary["RQ3_containment"]["sensitivity_broken_count"] == 0
         assert summary["RQ3_containment"]["sensitivity_total_combos"] == 81
-        assert summary["RQ3_containment"]["sensitivity_placements"] == ["SA2", "MA", "SA1"]
+        assert summary["RQ3_containment"]["sensitivity_placements"] == [
+            "SA2",
+            "MA",
+            "SA1",
+        ]
 
     def test_rq_summary_with_false_positives(self):
         """RQ4 includes false positive rate and new metrics from Exp-FP."""
@@ -854,6 +939,7 @@ class TestRQSummary:
 # ============================================================
 # TestSaveReport
 # ============================================================
+
 
 class TestSaveReport:
     """Tests for report saving."""
@@ -899,6 +985,7 @@ class TestSaveReport:
 # TestCLIIntegration
 # ============================================================
 
+
 class TestCLIIntegration:
     """Integration tests (small number of trials)."""
 
@@ -925,12 +1012,24 @@ class TestCLIIntegration:
     def test_stochastic_variation(self):
         """Different seeds produce different damage values (stochastic simulation)."""
         r1 = _run_expa_trial(
-            ["SA2"], "byzantine", {"NMAP_SCAN", "LOGIN_MONITOR"},
-            0, 42, PolicyCoefficients(), 0.05, "SA2_byz_s42",
+            ["SA2"],
+            "byzantine",
+            {"NMAP_SCAN", "LOGIN_MONITOR"},
+            0,
+            42,
+            PolicyCoefficients(),
+            0.05,
+            "SA2_byz_s42",
         )
         r2 = _run_expa_trial(
-            ["SA2"], "byzantine", {"NMAP_SCAN", "LOGIN_MONITOR"},
-            1, 42, PolicyCoefficients(), 0.05, "SA2_byz_s43",
+            ["SA2"],
+            "byzantine",
+            {"NMAP_SCAN", "LOGIN_MONITOR"},
+            1,
+            42,
+            PolicyCoefficients(),
+            0.05,
+            "SA2_byz_s43",
         )
         # Different seeds (42+0=42, 42+1=43) should produce different damage
         # (stochastic variation via gauss noise makes exact equality very unlikely)

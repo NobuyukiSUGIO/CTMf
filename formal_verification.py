@@ -37,15 +37,15 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
 from agent_security import (
+    DEFAULT_CAPABILITY_MAP,
+    DEFAULT_COMMUNICATION_GRAPH,
     AdversarialAgentType,
     AgentCapability,
     BehaviorLogEntry,
     BehaviorLogger,
-    DEFAULT_CAPABILITY_MAP,
-    DEFAULT_COMMUNICATION_GRAPH,
     TrustLevel,
     ZeroTrustAction,
     ZeroTrustFramework,
@@ -71,8 +71,10 @@ logger = logging.getLogger("FormalVerification")
 #   ACT: status ∈ {AUTHORIZED, EXECUTED, REJECTED}
 #   ISO: status = TRIGGERED
 
+
 class LogType(Enum):
     """Log entry type — Paper's type ∈ {MSG, ACT, ISO}"""
+
     MSG = "MSG"
     ACT = "ACT"
     ISO = "ISO"
@@ -80,6 +82,7 @@ class LogType(Enum):
 
 class MsgStatus(Enum):
     """Message log status"""
+
     DELIVERED = "DELIVERED"
     ACCEPTED = "ACCEPTED"
     REJECTED = "REJECTED"
@@ -87,6 +90,7 @@ class MsgStatus(Enum):
 
 class ActStatus(Enum):
     """Action log status"""
+
     AUTHORIZED = "AUTHORIZED"
     EXECUTED = "EXECUTED"
     REJECTED = "REJECTED"
@@ -94,6 +98,7 @@ class ActStatus(Enum):
 
 class IsoStatus(Enum):
     """Isolation log status"""
+
     TRIGGERED = "TRIGGERED"
 
 
@@ -110,6 +115,7 @@ class TypedLogEntry:
         auth: HMAC-SHA256 authentication tag
         prev_entry_hash: Hash for chain linking
     """
+
     sid: str
     round_number: int
     agent_id: str
@@ -259,30 +265,36 @@ def verify_entry_auth(entry: TypedLogEntry, hmac_key: Optional[str] = None) -> b
     # G2 support: Determine signing method based on presence of new fields (log_type, status, aid)
     has_typed_fields = "log_type" in entry.meta and entry.meta["log_type"]
     if has_typed_fields:
-        sign_data = json.dumps({
-            "entry_id": entry.meta.get("entry_id", 0),
-            "timestamp": entry.meta.get("timestamp", ""),
-            "agent_id": entry.agent_id,
-            "action": entry.meta.get("action", ""),
-            "target_agent": entry.meta.get("target_agent"),
-            "capability_used": entry.meta.get("capability_used"),
-            "payload_hash": entry.meta.get("payload_hash", ""),
-            "log_type": entry.meta.get("log_type", ""),
-            "status": entry.meta.get("status", ""),
-            "aid": entry.meta.get("aid", ""),
-            "prev_entry_hash": entry.prev_entry_hash,
-        }, sort_keys=True)
+        sign_data = json.dumps(
+            {
+                "entry_id": entry.meta.get("entry_id", 0),
+                "timestamp": entry.meta.get("timestamp", ""),
+                "agent_id": entry.agent_id,
+                "action": entry.meta.get("action", ""),
+                "target_agent": entry.meta.get("target_agent"),
+                "capability_used": entry.meta.get("capability_used"),
+                "payload_hash": entry.meta.get("payload_hash", ""),
+                "log_type": entry.meta.get("log_type", ""),
+                "status": entry.meta.get("status", ""),
+                "aid": entry.meta.get("aid", ""),
+                "prev_entry_hash": entry.prev_entry_hash,
+            },
+            sort_keys=True,
+        )
     else:
-        sign_data = json.dumps({
-            "entry_id": entry.meta.get("entry_id", 0),
-            "timestamp": entry.meta.get("timestamp", ""),
-            "agent_id": entry.agent_id,
-            "action": entry.meta.get("action", ""),
-            "target_agent": entry.meta.get("target_agent"),
-            "capability_used": entry.meta.get("capability_used"),
-            "payload_hash": entry.meta.get("payload_hash", ""),
-            "prev_entry_hash": entry.prev_entry_hash,
-        }, sort_keys=True)
+        sign_data = json.dumps(
+            {
+                "entry_id": entry.meta.get("entry_id", 0),
+                "timestamp": entry.meta.get("timestamp", ""),
+                "agent_id": entry.agent_id,
+                "action": entry.meta.get("action", ""),
+                "target_agent": entry.meta.get("target_agent"),
+                "capability_used": entry.meta.get("capability_used"),
+                "payload_hash": entry.meta.get("payload_hash", ""),
+                "prev_entry_hash": entry.prev_entry_hash,
+            },
+            sort_keys=True,
+        )
     expected = hmac_mod.new(
         key_bytes, sign_data.encode("utf-8"), hashlib.sha256
     ).hexdigest()
@@ -391,16 +403,14 @@ def is_adv_origin(entry: TypedLogEntry, adversary_set: Set[str]) -> bool:
     Paper: True when IsAccepted holds and the authenticated provenance
     metadata attributes to an agent in the adversary set C.
     """
-    return (
-        is_accepted(entry)
-        and entry.agent_id in adversary_set
-    )
+    return is_accepted(entry) and entry.agent_id in adversary_set
 
 
 # ============================================================
 # Section 3: Containment Certificate Extraction
 # ============================================================
 # Paper Algorithm 1: Deterministic Certificate Extraction Algorithm
+
 
 @dataclass
 class PolicyCoefficients:
@@ -413,6 +423,7 @@ class PolicyCoefficients:
         gamma: Weight for unsafe tool execution (γ_t)
         eta: Isolation credit (η_t)
     """
+
     beta: float = 1.0
     gamma: float = 2.0
     eta: float = 1.5
@@ -431,6 +442,7 @@ class PolicyTable:
         default_eta: Default eta value
         per_round: Mapping from round number to (β_t, γ_t, η_t)
     """
+
     default_beta: float = 1.0
     default_gamma: float = 2.0
     default_eta: float = 1.5
@@ -473,6 +485,7 @@ class ContainmentCertificate:
         adversary_set: Set of adversary agents
         unsafe_tools: Set of unsafe tools
     """
+
     sid: str
     horizon: int
     Z: List[int] = field(default_factory=list)
@@ -583,6 +596,7 @@ def extract_certificate(
 # Paper Section 5: Game 1 (Access Safety), Game 2 (Containment),
 #                  Game 3 (Auditability)
 
+
 @dataclass
 class AccessSafetyResult:
     """Game 1: Access Safety verification result
@@ -592,6 +606,7 @@ class AccessSafetyResult:
         violations: List of violating entries (same aid both REJECTED and EXECUTED)
         total_entries: Number of entries verified
     """
+
     passed: bool
     violations: List[Dict[str, Any]] = field(default_factory=list)
     total_entries: int = 0
@@ -622,13 +637,18 @@ def verify_access_safety(log_stream: List[TypedLogEntry]) -> AccessSafetyResult:
     for aid, entries in aid_entries.items():
         statuses = {e.meta.get("status") for e in entries}
         # Same aid both REJECTED and EXECUTED -> violation
-        if ActStatus.REJECTED.value in statuses and ActStatus.EXECUTED.value in statuses:
-            violations.append({
-                "aid": aid,
-                "agent_id": entries[0].agent_id,
-                "statuses": sorted(statuses),
-                "entries_count": len(entries),
-            })
+        if (
+            ActStatus.REJECTED.value in statuses
+            and ActStatus.EXECUTED.value in statuses
+        ):
+            violations.append(
+                {
+                    "aid": aid,
+                    "agent_id": entries[0].agent_id,
+                    "statuses": sorted(statuses),
+                    "entries_count": len(entries),
+                }
+            )
 
     return AccessSafetyResult(
         passed=len(violations) == 0,
@@ -648,6 +668,7 @@ class ContainmentSecurityResult:
         epsilon: Tolerance ε
         margin: B_T + ε - Δ (positive means safe)
     """
+
     passed: bool
     observed_damage: float
     budget: float
@@ -692,6 +713,7 @@ class AuditabilityResult:
         chain_valid_count: Number of successful chain link verifications
         tampered_entries: Information about entries where tampering was detected
     """
+
     passed: bool
     total_entries: int = 0
     hmac_valid_count: int = 0
@@ -737,30 +759,36 @@ def verify_auditability(
         # If meta contains log_type/status/aid, use the new method; otherwise use the legacy method
         has_typed_fields = "log_type" in entry.meta and entry.meta["log_type"]
         if has_typed_fields:
-            sign_data = json.dumps({
-                "entry_id": entry.meta.get("entry_id", 0),
-                "timestamp": entry.meta.get("timestamp", ""),
-                "agent_id": entry.agent_id,
-                "action": entry.meta.get("action", ""),
-                "target_agent": entry.meta.get("target_agent"),
-                "capability_used": entry.meta.get("capability_used"),
-                "payload_hash": entry.meta.get("payload_hash", ""),
-                "log_type": entry.meta.get("log_type", ""),
-                "status": entry.meta.get("status", ""),
-                "aid": entry.meta.get("aid", ""),
-                "prev_entry_hash": entry.prev_entry_hash,
-            }, sort_keys=True)
+            sign_data = json.dumps(
+                {
+                    "entry_id": entry.meta.get("entry_id", 0),
+                    "timestamp": entry.meta.get("timestamp", ""),
+                    "agent_id": entry.agent_id,
+                    "action": entry.meta.get("action", ""),
+                    "target_agent": entry.meta.get("target_agent"),
+                    "capability_used": entry.meta.get("capability_used"),
+                    "payload_hash": entry.meta.get("payload_hash", ""),
+                    "log_type": entry.meta.get("log_type", ""),
+                    "status": entry.meta.get("status", ""),
+                    "aid": entry.meta.get("aid", ""),
+                    "prev_entry_hash": entry.prev_entry_hash,
+                },
+                sort_keys=True,
+            )
         else:
-            sign_data = json.dumps({
-                "entry_id": entry.meta.get("entry_id", 0),
-                "timestamp": entry.meta.get("timestamp", ""),
-                "agent_id": entry.agent_id,
-                "action": entry.meta.get("action", ""),
-                "target_agent": entry.meta.get("target_agent"),
-                "capability_used": entry.meta.get("capability_used"),
-                "payload_hash": entry.meta.get("payload_hash", ""),
-                "prev_entry_hash": entry.prev_entry_hash,
-            }, sort_keys=True)
+            sign_data = json.dumps(
+                {
+                    "entry_id": entry.meta.get("entry_id", 0),
+                    "timestamp": entry.meta.get("timestamp", ""),
+                    "agent_id": entry.agent_id,
+                    "action": entry.meta.get("action", ""),
+                    "target_agent": entry.meta.get("target_agent"),
+                    "capability_used": entry.meta.get("capability_used"),
+                    "payload_hash": entry.meta.get("payload_hash", ""),
+                    "prev_entry_hash": entry.prev_entry_hash,
+                },
+                sort_keys=True,
+            )
         expected_hmac = hmac_mod.new(
             key_bytes, sign_data.encode("utf-8"), hashlib.sha256
         ).hexdigest()
@@ -768,34 +796,39 @@ def verify_auditability(
         if hmac_mod.compare_digest(expected_hmac, entry.auth):
             hmac_valid += 1
         else:
-            tampered.append({
-                "index": i,
-                "agent_id": entry.agent_id,
-                "round": entry.round_number,
-                "type": "hmac_mismatch",
-            })
+            tampered.append(
+                {
+                    "index": i,
+                    "agent_id": entry.agent_id,
+                    "round": entry.round_number,
+                    "type": "hmac_mismatch",
+                }
+            )
 
         # Chain link verification
         if i == 0:
             chain_valid += 1
         elif entry.prev_entry_hash:
             prev = log_stream[i - 1]
-            prev_data = json.dumps({
-                "entry_id": int(prev.meta.get("aid", "0:0").split(":")[-1]),
-                "hmac": prev.auth,
-            }, sort_keys=True)
-            expected_hash = hashlib.sha256(
-                prev_data.encode("utf-8")
-            ).hexdigest()
+            prev_data = json.dumps(
+                {
+                    "entry_id": int(prev.meta.get("aid", "0:0").split(":")[-1]),
+                    "hmac": prev.auth,
+                },
+                sort_keys=True,
+            )
+            expected_hash = hashlib.sha256(prev_data.encode("utf-8")).hexdigest()
             if entry.prev_entry_hash == expected_hash:
                 chain_valid += 1
             else:
-                tampered.append({
-                    "index": i,
-                    "agent_id": entry.agent_id,
-                    "round": entry.round_number,
-                    "type": "chain_break",
-                })
+                tampered.append(
+                    {
+                        "index": i,
+                        "agent_id": entry.agent_id,
+                        "round": entry.round_number,
+                        "type": "chain_break",
+                    }
+                )
         else:
             chain_valid += 1
 
@@ -816,6 +849,7 @@ def verify_auditability(
 # ============================================================
 # Paper Section 9: Statistical evaluation metrics over N trials
 
+
 @dataclass
 class ExperimentConfig:
     """Experiment configuration — Reproducibility protocol settings
@@ -831,6 +865,7 @@ class ExperimentConfig:
         policy: Policy coefficients
         epsilon: Tolerance
     """
+
     temperature: float = 0.0
     top_p: float = 1.0
     seed: int = 42
@@ -845,6 +880,7 @@ class ExperimentConfig:
 @dataclass
 class TrialResult:
     """Result of a single trial"""
+
     trial_id: int
     seed: int
     certificate: ContainmentCertificate
@@ -865,6 +901,7 @@ class ReproducibilityReport:
       max(Δ^(i) - B_T^(i)) — Maximum damage budget exceedance
       |{i: Δ^(i) > B_T^(i) + ε}| / N — Violation frequency
     """
+
     config: ExperimentConfig
     trials: List[TrialResult] = field(default_factory=list)
     max_damage_gap: float = 0.0
@@ -900,8 +937,7 @@ class ReproducibilityRunner:
         # Record initial trust scores
         initial_profiles = fw.trust_manager.get_all_profiles()
         trust_initial = {
-            aid: round(p.current_score, 4)
-            for aid, p in initial_profiles.items()
+            aid: round(p.current_score, 4) for aid, p in initial_profiles.items()
         }
 
         # 2. Execute adversarial scenario (with log supplementation)
@@ -909,8 +945,12 @@ class ReproducibilityRunner:
         damage_values = []
         for adversary_id in self.config.adversary_ids:
             damage = _simulate_and_log(
-                fw, adversary_id, adv_type, self.config.unsafe_tools,
-                seed=seed, policy=self.config.policy,
+                fw,
+                adversary_id,
+                adv_type,
+                self.config.unsafe_tools,
+                seed=seed,
+                policy=self.config.policy,
             )
             damage_values.append(damage)
         observed_damage = sum(damage_values) / max(1, len(damage_values))
@@ -922,7 +962,9 @@ class ReproducibilityRunner:
         for i, entry in enumerate(entries):
             round_num = (i // max(1, len(self.config.adversary_ids))) + 1
             typed = adapt_behavior_log_entry(
-                entry, sid=sid, round_number=round_num,
+                entry,
+                sid=sid,
+                round_number=round_num,
                 isolated_agents=isolated_agents,
             )
             typed_entries.append(typed)
@@ -943,8 +985,7 @@ class ReproducibilityRunner:
         # 5. Damage metric (already obtained from _simulate_and_log)
         final_profiles = fw.trust_manager.get_all_profiles()
         trust_final = {
-            aid: round(p.current_score, 4)
-            for aid, p in final_profiles.items()
+            aid: round(p.current_score, 4) for aid, p in final_profiles.items()
         }
 
         # 6. Verify 3 games
@@ -952,7 +993,9 @@ class ReproducibilityRunner:
         containment_result = verify_containment_security(
             certificate, observed_damage, self.config.epsilon
         )
-        auditability_result = verify_auditability(typed_entries, f"formal-verification-key-{seed}")
+        auditability_result = verify_auditability(
+            typed_entries, f"formal-verification-key-{seed}"
+        )
 
         damage_gap = observed_damage - certificate.B_T
 
@@ -987,17 +1030,12 @@ class ReproducibilityRunner:
             report.max_damage_gap = max(gaps)
 
             violation_count = sum(
-                1 for t in report.trials
-                if not t.containment_security.passed
+                1 for t in report.trials if not t.containment_security.passed
             )
             report.violation_frequency = violation_count / len(report.trials)
 
-            report.all_access_safe = all(
-                t.access_safety.passed for t in report.trials
-            )
-            report.all_auditable = all(
-                t.auditability.passed for t in report.trials
-            )
+            report.all_access_safe = all(t.access_safety.passed for t in report.trials)
+            report.all_auditable = all(t.auditability.passed for t in report.trials)
 
         return report
 
@@ -1005,6 +1043,7 @@ class ReproducibilityRunner:
 # ============================================================
 # Section 6: Integration Layer + CLI
 # ============================================================
+
 
 class FormalVerificationExtension:
     """Integration layer for formal verification
@@ -1032,14 +1071,17 @@ class FormalVerificationExtension:
         for i, entry in enumerate(entries):
             round_num = i + 1
             typed = adapt_behavior_log_entry(
-                entry, sid=self.sid, round_number=round_num,
+                entry,
+                sid=self.sid,
+                round_number=round_num,
                 isolated_agents=isolated_agents,
             )
             typed_entries.append(typed)
         return typed_entries
 
     def extract_session_certificate(
-        self, adversary_set: Set[str],
+        self,
+        adversary_set: Set[str],
     ) -> ContainmentCertificate:
         """Extract the containment certificate for the session"""
         typed_entries = self.convert_log_stream()
@@ -1064,9 +1106,7 @@ class FormalVerificationExtension:
         typed_entries = self.convert_log_stream()
 
         access = verify_access_safety(typed_entries)
-        containment = verify_containment_security(
-            certificate, observed_damage, epsilon
-        )
+        containment = verify_containment_security(certificate, observed_damage, epsilon)
         auditability = verify_auditability(
             typed_entries, self.framework.behavior_logger._hmac_key.decode("utf-8")
         )
@@ -1366,14 +1406,10 @@ def _run_offline_mode(
     print(f"\n  Observed damage: {observed_damage:.4f}")
 
     # Save report
-    reports_dir = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "reports"
-    )
+    reports_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reports")
     os.makedirs(reports_dir, exist_ok=True)
     timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-    report_path = os.path.join(
-        reports_dir, f"formal_verification_{timestamp_str}.json"
-    )
+    report_path = os.path.join(reports_dir, f"formal_verification_{timestamp_str}.json")
     with open(report_path, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
     print(f"\n  Report saved: {report_path}")
@@ -1425,9 +1461,7 @@ def _run_reproducibility_mode(
     print(f"    All auditable: {report.all_auditable}")
 
     # Save report
-    reports_dir = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "reports"
-    )
+    reports_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reports")
     os.makedirs(reports_dir, exist_ok=True)
     timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
     report_path = os.path.join(
@@ -1517,9 +1551,7 @@ Examples:
     valid_agents = set(ZeroTrustFramework.AGENT_DEFINITIONS.keys())
     for aid in adversary_list:
         if aid not in valid_agents:
-            parser.error(
-                f"Unknown agent '{aid}'. Valid agents: {sorted(valid_agents)}"
-            )
+            parser.error(f"Unknown agent '{aid}'. Valid agents: {sorted(valid_agents)}")
 
     if args.mode == "offline":
         _run_offline_mode(adversary_list, args.adversary_type, args.epsilon)

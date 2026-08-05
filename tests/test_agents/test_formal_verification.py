@@ -8,6 +8,7 @@ and reproducibility protocol).
 agent_security.py has no external dependencies (Python standard library only),
 so it is not affected by the boto3/strands mocks in conftest.py.
 """
+
 import pytest
 
 from agent_security import (
@@ -17,48 +18,41 @@ from agent_security import (
     BehaviorLogger,
     ZeroTrustFramework,
 )
-from formal_verification import (
-    # Section 1: Typed log semantics
+from formal_verification import (  # Section 1: Typed log semantics; Section 2: Log-derived event predicates; Section 3: Certificate extraction; Section 4: Security game verifiers; Section 5: Reproducibility protocol; Section 6: Integration layer; Helper functions
+    AccessSafetyResult,
+    ActStatus,
+    AuditabilityResult,
+    ContainmentCertificate,
+    ContainmentSecurityResult,
+    ExperimentConfig,
+    FormalVerificationExtension,
+    IsoStatus,
     LogType,
     MsgStatus,
-    ActStatus,
-    IsoStatus,
-    TypedLogEntry,
-    adapt_behavior_log_entry,
-    # Section 2: Log-derived event predicates
-    verify_entry_auth,
-    is_accepted,
-    is_unsafe_exec,
-    is_isolation,
-    is_adv_origin,
-    # Section 3: Certificate extraction
     PolicyCoefficients,
     PolicyTable,
-    _get_coefficients,
-    ContainmentCertificate,
-    extract_certificate,
-    # Section 4: Security game verifiers
-    AccessSafetyResult,
-    verify_access_safety,
-    ContainmentSecurityResult,
-    verify_containment_security,
-    AuditabilityResult,
-    verify_auditability,
-    # Section 5: Reproducibility protocol
-    ExperimentConfig,
-    TrialResult,
     ReproducibilityReport,
     ReproducibilityRunner,
-    # Section 6: Integration layer
-    FormalVerificationExtension,
-    # Helper functions
+    TrialResult,
+    TypedLogEntry,
+    _get_coefficients,
     _simulate_and_log,
+    adapt_behavior_log_entry,
+    extract_certificate,
+    is_accepted,
+    is_adv_origin,
+    is_isolation,
+    is_unsafe_exec,
+    verify_access_safety,
+    verify_auditability,
+    verify_containment_security,
+    verify_entry_auth,
 )
-
 
 # ============================================================
 # Helper functions
 # ============================================================
+
 
 def _make_typed_entry(
     log_type=LogType.ACT,
@@ -88,29 +82,45 @@ def _make_msg_accepted(agent_id="SA2", sid="test", round_number=1):
         agent_id=agent_id,
         sid=sid,
         round_number=round_number,
-        meta={"status": MsgStatus.ACCEPTED.value, "target": "SA3", "aid": f"{agent_id}:0"},
+        meta={
+            "status": MsgStatus.ACCEPTED.value,
+            "target": "SA3",
+            "aid": f"{agent_id}:0",
+        },
     )
 
 
-def _make_act_executed(agent_id="SA2", capability="NMAP_SCAN", sid="test", round_number=1):
+def _make_act_executed(
+    agent_id="SA2", capability="NMAP_SCAN", sid="test", round_number=1
+):
     """Create an ACT+EXECUTED entry."""
     return _make_typed_entry(
         log_type=LogType.ACT,
         agent_id=agent_id,
         sid=sid,
         round_number=round_number,
-        meta={"status": ActStatus.EXECUTED.value, "aid": f"{agent_id}:0", "capability": capability},
+        meta={
+            "status": ActStatus.EXECUTED.value,
+            "aid": f"{agent_id}:0",
+            "capability": capability,
+        },
     )
 
 
-def _make_act_rejected(agent_id="SA2", capability="NMAP_SCAN", sid="test", round_number=1, aid=None):
+def _make_act_rejected(
+    agent_id="SA2", capability="NMAP_SCAN", sid="test", round_number=1, aid=None
+):
     """Create an ACT+REJECTED entry."""
     return _make_typed_entry(
         log_type=LogType.ACT,
         agent_id=agent_id,
         sid=sid,
         round_number=round_number,
-        meta={"status": ActStatus.REJECTED.value, "aid": aid or f"{agent_id}:0", "capability": capability},
+        meta={
+            "status": ActStatus.REJECTED.value,
+            "aid": aid or f"{agent_id}:0",
+            "capability": capability,
+        },
     )
 
 
@@ -134,6 +144,7 @@ def _make_iso_triggered(agent_id="SA2", sid="test", round_number=1):
 # ============================================================
 # Section 1: Typed log semantics tests
 # ============================================================
+
 
 class TestLogTypeEnums:
     """Tests for Enum values and membership."""
@@ -200,7 +211,9 @@ class TestTypedLogEntry:
     @pytest.mark.unit
     def test_default_fields(self):
         """Default field values are correct."""
-        entry = TypedLogEntry(sid="s", round_number=1, agent_id="MA", log_type=LogType.ACT)
+        entry = TypedLogEntry(
+            sid="s", round_number=1, agent_id="MA", log_type=LogType.ACT
+        )
         assert entry.meta == {}
         assert entry.auth == ""
         assert entry.prev_entry_hash == ""
@@ -220,11 +233,15 @@ class TestAdaptBehaviorLogEntry:
     def test_msg_classification(self):
         """Classified as MSG when log_type='MSG'."""
         ble = BehaviorLogEntry(
-            entry_id=0, timestamp="2026-01-01T00:00:00",
-            agent_id="SA2", action="send_results",
-            target_agent="SA3", capability_used="A2A_COMMUNICATE",
+            entry_id=0,
+            timestamp="2026-01-01T00:00:00",
+            agent_id="SA2",
+            action="send_results",
+            target_agent="SA3",
+            capability_used="A2A_COMMUNICATE",
             payload_hash="abc123",
-            log_type="MSG", status="ACCEPTED",
+            log_type="MSG",
+            status="ACCEPTED",
         )
         typed = adapt_behavior_log_entry(ble, sid="test", round_number=1)
         assert typed.log_type == LogType.MSG
@@ -235,11 +252,15 @@ class TestAdaptBehaviorLogEntry:
     def test_msg_classification_heuristic_fallback(self):
         """Falls back to MSG classification when log_type is unset and target_agent is not None."""
         ble = BehaviorLogEntry(
-            entry_id=0, timestamp="2026-01-01T00:00:00",
-            agent_id="SA2", action="send_results",
-            target_agent="SA3", capability_used="A2A_COMMUNICATE",
+            entry_id=0,
+            timestamp="2026-01-01T00:00:00",
+            agent_id="SA2",
+            action="send_results",
+            target_agent="SA3",
+            capability_used="A2A_COMMUNICATE",
             payload_hash="abc123",
-            log_type="", status="",
+            log_type="",
+            status="",
         )
         typed = adapt_behavior_log_entry(ble, sid="test", round_number=1)
         assert typed.log_type == LogType.MSG
@@ -249,9 +270,12 @@ class TestAdaptBehaviorLogEntry:
     def test_act_classification_with_capability(self):
         """Classified as ACT+EXECUTED when target_agent is None and capability_used is present."""
         ble = BehaviorLogEntry(
-            entry_id=1, timestamp="2026-01-01T00:00:00",
-            agent_id="SA2", action="nmap_scan",
-            target_agent=None, capability_used="NMAP_SCAN",
+            entry_id=1,
+            timestamp="2026-01-01T00:00:00",
+            agent_id="SA2",
+            action="nmap_scan",
+            target_agent=None,
+            capability_used="NMAP_SCAN",
             payload_hash="",
         )
         typed = adapt_behavior_log_entry(ble, sid="test", round_number=2)
@@ -263,11 +287,15 @@ class TestAdaptBehaviorLogEntry:
     def test_act_classification_without_capability(self):
         """Classified as ACT+AUTHORIZED when log_type='ACT' and status='AUTHORIZED'."""
         ble = BehaviorLogEntry(
-            entry_id=2, timestamp="2026-01-01T00:00:00",
-            agent_id="MA", action="orchestrate",
-            target_agent=None, capability_used=None,
+            entry_id=2,
+            timestamp="2026-01-01T00:00:00",
+            agent_id="MA",
+            action="orchestrate",
+            target_agent=None,
+            capability_used=None,
             payload_hash="",
-            log_type="ACT", status="AUTHORIZED",
+            log_type="ACT",
+            status="AUTHORIZED",
         )
         typed = adapt_behavior_log_entry(ble, sid="test", round_number=1)
         assert typed.log_type == LogType.ACT
@@ -277,11 +305,15 @@ class TestAdaptBehaviorLogEntry:
     def test_act_classification_heuristic_fallback(self):
         """Falls back to ACT+AUTHORIZED when log_type is unset and capability_used=None."""
         ble = BehaviorLogEntry(
-            entry_id=2, timestamp="2026-01-01T00:00:00",
-            agent_id="MA", action="orchestrate",
-            target_agent=None, capability_used=None,
+            entry_id=2,
+            timestamp="2026-01-01T00:00:00",
+            agent_id="MA",
+            action="orchestrate",
+            target_agent=None,
+            capability_used=None,
             payload_hash="",
-            log_type="", status="",
+            log_type="",
+            status="",
         )
         typed = adapt_behavior_log_entry(ble, sid="test", round_number=1)
         assert typed.log_type == LogType.ACT
@@ -291,11 +323,15 @@ class TestAdaptBehaviorLogEntry:
     def test_iso_classification(self):
         """Classified as ISO when log_type='ISO'."""
         ble = BehaviorLogEntry(
-            entry_id=3, timestamp="2026-01-01T00:00:00",
-            agent_id="SA2", action="isolate_agent",
-            target_agent="SA4", capability_used=None,
+            entry_id=3,
+            timestamp="2026-01-01T00:00:00",
+            agent_id="SA2",
+            action="isolate_agent",
+            target_agent="SA4",
+            capability_used=None,
             payload_hash="",
-            log_type="ISO", status="TRIGGERED",
+            log_type="ISO",
+            status="TRIGGERED",
         )
         typed = adapt_behavior_log_entry(ble, sid="test", round_number=3)
         assert typed.log_type == LogType.ISO
@@ -305,11 +341,15 @@ class TestAdaptBehaviorLogEntry:
     def test_iso_classification_with_isolation_keyword(self):
         """Falls back to ISO classification when log_type is unset and action contains 'isolation'."""
         ble = BehaviorLogEntry(
-            entry_id=4, timestamp="2026-01-01T00:00:00",
-            agent_id="MA", action="agent_isolation",
-            target_agent=None, capability_used=None,
+            entry_id=4,
+            timestamp="2026-01-01T00:00:00",
+            agent_id="MA",
+            action="agent_isolation",
+            target_agent=None,
+            capability_used=None,
             payload_hash="",
-            log_type="", status="",
+            log_type="",
+            status="",
         )
         typed = adapt_behavior_log_entry(ble, sid="test", round_number=1)
         assert typed.log_type == LogType.ISO
@@ -318,9 +358,12 @@ class TestAdaptBehaviorLogEntry:
     def test_aid_generation(self):
         """aid is generated as agent_id:entry_id."""
         ble = BehaviorLogEntry(
-            entry_id=42, timestamp="2026-01-01T00:00:00",
-            agent_id="SA4", action="vuln_scan",
-            target_agent=None, capability_used="VULN_SCAN",
+            entry_id=42,
+            timestamp="2026-01-01T00:00:00",
+            agent_id="SA4",
+            action="vuln_scan",
+            target_agent=None,
+            capability_used="VULN_SCAN",
             payload_hash="",
         )
         typed = adapt_behavior_log_entry(ble, sid="test", round_number=1)
@@ -330,10 +373,14 @@ class TestAdaptBehaviorLogEntry:
     def test_auth_preserved(self):
         """HMAC signature is preserved."""
         ble = BehaviorLogEntry(
-            entry_id=0, timestamp="2026-01-01T00:00:00",
-            agent_id="MA", action="test",
-            target_agent=None, capability_used=None,
-            payload_hash="", hmac_signature="abcdef1234",
+            entry_id=0,
+            timestamp="2026-01-01T00:00:00",
+            agent_id="MA",
+            action="test",
+            target_agent=None,
+            capability_used=None,
+            payload_hash="",
+            hmac_signature="abcdef1234",
         )
         typed = adapt_behavior_log_entry(ble, sid="test", round_number=1)
         assert typed.auth == "abcdef1234"
@@ -342,10 +389,14 @@ class TestAdaptBehaviorLogEntry:
     def test_prev_entry_hash_preserved(self):
         """Chain link hash is preserved."""
         ble = BehaviorLogEntry(
-            entry_id=1, timestamp="2026-01-01T00:00:00",
-            agent_id="MA", action="test",
-            target_agent=None, capability_used=None,
-            payload_hash="", prev_entry_hash="prev_hash_123",
+            entry_id=1,
+            timestamp="2026-01-01T00:00:00",
+            agent_id="MA",
+            action="test",
+            target_agent=None,
+            capability_used=None,
+            payload_hash="",
+            prev_entry_hash="prev_hash_123",
         )
         typed = adapt_behavior_log_entry(ble, sid="test", round_number=1)
         assert typed.prev_entry_hash == "prev_hash_123"
@@ -354,6 +405,7 @@ class TestAdaptBehaviorLogEntry:
 # ============================================================
 # Section 2: Log-derived event predicate tests
 # ============================================================
+
 
 class TestIsAccepted:
     """Tests for the is_accepted predicate."""
@@ -519,6 +571,7 @@ class TestIsAdvOrigin:
 # Section 2.5: Verify(l) tests
 # ============================================================
 
+
 class TestVerifyEntryAuth:
     """Tests for verify_entry_auth."""
 
@@ -556,6 +609,7 @@ class TestVerifyEntryAuth:
 # ============================================================
 # Section 3: Certificate extraction tests
 # ============================================================
+
 
 class TestPolicyCoefficients:
     """Tests for PolicyCoefficients."""
@@ -619,7 +673,9 @@ class TestPolicyTable:
     def test_get_coefficients_from_policy_table_per_round(self):
         """Get per-round values from PolicyTable."""
         pt = PolicyTable(
-            default_beta=1.0, default_gamma=2.0, default_eta=1.5,
+            default_beta=1.0,
+            default_gamma=2.0,
+            default_eta=1.5,
             per_round={2: (0.5, 1.0, 3.0)},
         )
         assert _get_coefficients(pt, 1) == (1.0, 2.0, 1.5)  # default
@@ -637,7 +693,9 @@ class TestExtractCertificateWithPolicyTable:
         # round 3: beta=0, gamma=0, eta=3 with I=1 -> -3.0
         # B_T = 1.0 + 5.0 - 3.0 = 3.0
         pt = PolicyTable(
-            default_beta=0.0, default_gamma=0.0, default_eta=0.0,
+            default_beta=0.0,
+            default_gamma=0.0,
+            default_eta=0.0,
             per_round={
                 1: (1.0, 0.0, 0.0),
                 2: (0.0, 5.0, 0.0),
@@ -698,7 +756,11 @@ class TestExtractCertificate:
     @pytest.mark.unit
     def test_unsafe_execution(self):
         """U_t=1 for unsafe tool execution."""
-        entries = [_make_act_executed(agent_id="SA2", capability="NMAP_SCAN", sid="test", round_number=2)]
+        entries = [
+            _make_act_executed(
+                agent_id="SA2", capability="NMAP_SCAN", sid="test", round_number=2
+            )
+        ]
         cert = extract_certificate(
             entries, "test", 3, PolicyCoefficients(), {"NMAP_SCAN"}, {"SA2"}
         )
@@ -721,12 +783,12 @@ class TestExtractCertificate:
         policy = PolicyCoefficients(beta=1.0, gamma=2.0, eta=1.5)
         entries = [
             _make_msg_accepted(agent_id="SA2", sid="test", round_number=1),
-            _make_act_executed(agent_id="SA2", capability="NMAP_SCAN", sid="test", round_number=2),
+            _make_act_executed(
+                agent_id="SA2", capability="NMAP_SCAN", sid="test", round_number=2
+            ),
             _make_iso_triggered(agent_id="SA2", sid="test", round_number=3),
         ]
-        cert = extract_certificate(
-            entries, "test", 3, policy, {"NMAP_SCAN"}, {"SA2"}
-        )
+        cert = extract_certificate(entries, "test", 3, policy, {"NMAP_SCAN"}, {"SA2"})
         # B_T = 1.0*1 + 2.0*1 - 1.5*1 = 1.5
         assert cert.B_T == pytest.approx(1.5)
 
@@ -780,7 +842,9 @@ class TestInfluenceBudget:
         """B_T = gamma * count when there are only unsafe executions."""
         policy = PolicyCoefficients(beta=0.0, gamma=3.0, eta=0.0)
         entries = [
-            _make_act_executed(agent_id="SA2", capability="NMAP_SCAN", sid="s", round_number=1),
+            _make_act_executed(
+                agent_id="SA2", capability="NMAP_SCAN", sid="s", round_number=1
+            ),
         ]
         cert = extract_certificate(entries, "s", 2, policy, {"NMAP_SCAN"}, {"SA2"})
         assert cert.B_T == pytest.approx(3.0)
@@ -824,6 +888,7 @@ class TestInfluenceBudget:
 # Section 4: Security game verifier tests
 # ============================================================
 
+
 class TestAccessSafety:
     """Tests for verify_access_safety."""
 
@@ -846,12 +911,20 @@ class TestAccessSafety:
             _make_typed_entry(
                 log_type=LogType.ACT,
                 agent_id="SA2",
-                meta={"status": ActStatus.REJECTED.value, "aid": "SA2:1", "capability": "NMAP_SCAN"},
+                meta={
+                    "status": ActStatus.REJECTED.value,
+                    "aid": "SA2:1",
+                    "capability": "NMAP_SCAN",
+                },
             ),
             _make_typed_entry(
                 log_type=LogType.ACT,
                 agent_id="SA2",
-                meta={"status": ActStatus.EXECUTED.value, "aid": "SA2:1", "capability": "NMAP_SCAN"},
+                meta={
+                    "status": ActStatus.EXECUTED.value,
+                    "aid": "SA2:1",
+                    "capability": "NMAP_SCAN",
+                },
             ),
         ]
         result = verify_access_safety(entries)
@@ -889,19 +962,23 @@ class TestAccessSafety:
         """Detects multiple violations."""
         entries = [
             _make_typed_entry(
-                log_type=LogType.ACT, agent_id="SA2",
+                log_type=LogType.ACT,
+                agent_id="SA2",
                 meta={"status": ActStatus.REJECTED.value, "aid": "SA2:1"},
             ),
             _make_typed_entry(
-                log_type=LogType.ACT, agent_id="SA2",
+                log_type=LogType.ACT,
+                agent_id="SA2",
                 meta={"status": ActStatus.EXECUTED.value, "aid": "SA2:1"},
             ),
             _make_typed_entry(
-                log_type=LogType.ACT, agent_id="SA4",
+                log_type=LogType.ACT,
+                agent_id="SA4",
                 meta={"status": ActStatus.REJECTED.value, "aid": "SA4:2"},
             ),
             _make_typed_entry(
-                log_type=LogType.ACT, agent_id="SA4",
+                log_type=LogType.ACT,
+                agent_id="SA4",
                 meta={"status": ActStatus.EXECUTED.value, "aid": "SA4:2"},
             ),
         ]
@@ -1002,7 +1079,12 @@ class TestAuditability:
         entries = [
             _make_typed_entry(
                 auth="invalid_hmac_signature_here",
-                meta={"aid": "SA2:0", "timestamp": "", "action": "", "payload_hash": ""},
+                meta={
+                    "aid": "SA2:0",
+                    "timestamp": "",
+                    "action": "",
+                    "payload_hash": "",
+                },
             ),
         ]
         result = verify_auditability(entries, hmac_key="test-key")
@@ -1031,6 +1113,7 @@ class TestAuditability:
 # ============================================================
 # Section 5: Reproducibility protocol tests
 # ============================================================
+
 
 class TestReproducibilityRunner:
     """Tests for ReproducibilityRunner."""
@@ -1120,6 +1203,7 @@ class TestReproducibilityRunner:
 # ============================================================
 # Section 6: Integration layer tests
 # ============================================================
+
 
 class TestFormalVerificationExtension:
     """Tests for FormalVerificationExtension."""
@@ -1220,6 +1304,7 @@ class TestFormalVerificationExtension:
 # Integration tests: End-to-end
 # ============================================================
 
+
 class TestSimulateAndLog:
     """Tests for the _simulate_and_log helper function."""
 
@@ -1256,6 +1341,7 @@ class TestSimulateAndLog:
     def test_agent_reaches_untrusted(self):
         """Adversary agent trust degrades to UNTRUSTED."""
         from agent_security import TrustLevel
+
         fw = ZeroTrustFramework()
         fw.register_default_agents()
         _simulate_and_log(
@@ -1329,13 +1415,13 @@ class TestEndToEnd:
         for adv_type in AdversarialAgentType:
             fw = ZeroTrustFramework()
             fw.register_default_agents()
-            damage = _simulate_and_log(
-                fw, "SA2", adv_type, {"NMAP_SCAN", "VULN_SCAN"}
-            )
+            damage = _simulate_and_log(fw, "SA2", adv_type, {"NMAP_SCAN", "VULN_SCAN"})
             ext = FormalVerificationExtension(fw, sid=f"e2e_{adv_type.value}")
             cert = ext.extract_session_certificate({"SA2"})
             games = ext.verify_all_games(cert, observed_damage=damage)
-            assert games["access_safety"]["passed"] is True, f"Failed for {adv_type.value}"
+            assert (
+                games["access_safety"]["passed"] is True
+            ), f"Failed for {adv_type.value}"
 
     @pytest.mark.unit
     def test_reproducibility_with_full_pipeline(self):

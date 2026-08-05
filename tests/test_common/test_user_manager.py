@@ -12,8 +12,8 @@ Tests cover:
 """
 
 import os
-import sys
 import sqlite3
+import sys
 from pathlib import Path
 
 import pytest
@@ -345,9 +345,7 @@ class TestChangePassword:
         assert result is False
 
     def test_change_password_old_still_works_after_failure(self, populated_manager):
-        populated_manager.change_password(
-            "alice", "WrongOldPass1!", "N3wSecur3!Pass"
-        )
+        populated_manager.change_password("alice", "WrongOldPass1!", "N3wSecur3!Pass")
         user = populated_manager.authenticate_user("alice", "SecureP@ss1234")
         assert user is not None
 

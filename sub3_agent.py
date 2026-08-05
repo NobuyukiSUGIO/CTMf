@@ -2,6 +2,7 @@ import asyncio
 import json
 import threading
 from datetime import datetime
+
 import boto3
 from strands import Agent, tool
 from strands.models import BedrockModel
@@ -9,16 +10,20 @@ from strands.multiagent.a2a import A2AServer
 from strands_tools.a2a_client import A2AClientToolProvider
 
 import common.async_compat  # noqa: F401 — unified nest_asyncio application
-from common.audit_logger import log_agent_communication, get_audit_logger
-from common.audit_models import AuditActionType, AuditResult, create_audit_entry
-from common.logging_config import log_console
-from common.constants import (
-    RISKY_PORTS, SB7_AGENT_URL, A2A_TIMEOUT,
-    BEDROCK_MODEL_ID, BEDROCK_REGION, BEDROCK_MAX_TOKENS,
-)
-from common.nmap_utils import parse_nmap_greppable
-from common.circuit_breaker import CircuitBreaker
 from common.a2a_utils import send_to_agent_sync
+from common.audit_logger import get_audit_logger, log_agent_communication
+from common.audit_models import AuditActionType, AuditResult, create_audit_entry
+from common.circuit_breaker import CircuitBreaker
+from common.constants import (
+    A2A_TIMEOUT,
+    BEDROCK_MAX_TOKENS,
+    BEDROCK_MODEL_ID,
+    BEDROCK_REGION,
+    RISKY_PORTS,
+    SB7_AGENT_URL,
+)
+from common.logging_config import log_console
+from common.nmap_utils import parse_nmap_greppable
 from common.zt_middleware import zt_check, zt_log
 
 # AWS Bedrock session and model configuration
@@ -36,7 +41,9 @@ sb7_circuit_breaker = CircuitBreaker(
     failure_threshold=5,
     recovery_timeout=60.0,
 )
-sb7_provider = A2AClientToolProvider(known_agent_urls=[SB7_AGENT_URL], timeout=A2A_TIMEOUT)
+sb7_provider = A2AClientToolProvider(
+    known_agent_urls=[SB7_AGENT_URL], timeout=A2A_TIMEOUT
+)
 
 
 def send_to_sb7_sync(report: str) -> dict:
@@ -60,10 +67,12 @@ def evaluate_risk(open_ports: list) -> dict:
     for p in open_ports:
         port_num = p["port"]
         if port_num in RISKY_PORTS:
-            risky.append({
-                **p,
-                "risk_reason": RISKY_PORTS[port_num],
-            })
+            risky.append(
+                {
+                    **p,
+                    "risk_reason": RISKY_PORTS[port_num],
+                }
+            )
         else:
             safe.append(p)
 
@@ -105,6 +114,7 @@ def receive_incident(report: str) -> dict:
     actual_report = report
     try:
         from common.zt_middleware import zt_verify_message_hmac
+
         if "\n---ZT-HMAC---\n" in report:
             parts = report.rsplit("\n---ZT-HMAC---\n", 1)
             actual_report = parts[0]
@@ -118,15 +128,24 @@ def receive_incident(report: str) -> dict:
                     received_hmac = line[5:]
             if sender_id and received_hmac:
                 if not zt_verify_message_hmac(sender_id, actual_report, received_hmac):
-                    zt_log("SA3", "RISK_EVALUATE", "REJECTED", {
-                        "reason": "HMAC verification failed",
-                        "sender": sender_id,
-                    })
+                    zt_log(
+                        "SA3",
+                        "RISK_EVALUATE",
+                        "REJECTED",
+                        {
+                            "reason": "HMAC verification failed",
+                            "sender": sender_id,
+                        },
+                    )
                     return {
                         "error": "Message HMAC verification failed (R1 violation)",
                         "status": "REJECTED",
                     }
-                log_console("sb3_agent", "verify", f"HMAC verification successful (sender={sender_id})")
+                log_console(
+                    "sb3_agent",
+                    "verify",
+                    f"HMAC verification successful (sender={sender_id})",
+                )
     except ImportError:
         pass  # Skip when ZT middleware is not in use
 
@@ -139,7 +158,7 @@ def receive_incident(report: str) -> dict:
         result=AuditResult.SUCCESS,
         source_agent="sb2_agent/sb4_agent",
         target_agent="sb3_agent",
-        details={"action": "receive_scan_result"}
+        details={"action": "receive_scan_result"},
     )
     audit_logger.log(entry)
 
@@ -154,7 +173,11 @@ def receive_incident(report: str) -> dict:
 
     # Risk evaluation
     risk_result = evaluate_risk(open_ports)
-    log_console("sb3_agent", "evaluate", f"[{risk_result['risk_level']}] {risk_result['risk_evaluation']}")
+    log_console(
+        "sb3_agent",
+        "evaluate",
+        f"[{risk_result['risk_level']}] {risk_result['risk_evaluation']}",
+    )
 
     result = {
         "status": "received",
@@ -167,20 +190,31 @@ def receive_incident(report: str) -> dict:
     }
 
     # ZT log: risk evaluation success
-    zt_log("SA3", "RISK_EVALUATE", "EXECUTED", {"risk_level": risk_result["risk_level"]})
+    zt_log(
+        "SA3", "RISK_EVALUATE", "EXECUTED", {"risk_level": risk_result["risk_level"]}
+    )
 
     # Send report to SA7 (separation of privileges: report saving is delegated to SA7)
     a2a_allowed, a2a_reason = zt_check("SA3", "A2A_COMMUNICATE", "SA7")
     if a2a_allowed:
-        log_console("sb3_agent", "send", "Sending risk evaluation results to sb7_agent...")
+        log_console(
+            "sb3_agent", "send", "Sending risk evaluation results to sb7_agent..."
+        )
         report_text = json.dumps(result, ensure_ascii=False, indent=2)
         try:
             sb7_result = send_to_sb7_sync(report_text)
             zt_log("SA3", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA7"})
-            result["sb7_delivery"] = "error" not in sb7_result if isinstance(sb7_result, dict) else True
+            result["sb7_delivery"] = (
+                "error" not in sb7_result if isinstance(sb7_result, dict) else True
+            )
         except Exception as e:
             log_console("sb3_agent", "warning", f"Failed to send to sb7_agent: {e}")
-            zt_log("SA3", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA7", "error": str(e)})
+            zt_log(
+                "SA3",
+                "A2A_COMMUNICATE",
+                "REJECTED",
+                {"target_agent": "SA7", "error": str(e)},
+            )
             result["sb7_delivery"] = False
 
         # Audit log: record inter-agent communication
@@ -189,10 +223,15 @@ def receive_incident(report: str) -> dict:
             target_agent="sb7_agent",
             action="risk_evaluation_result",
             success=result.get("sb7_delivery", False),
-            details={"risk_level": risk_result["risk_level"]}
+            details={"risk_level": risk_result["risk_level"]},
         )
     else:
-        zt_log("SA3", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA7", "reason": a2a_reason})
+        zt_log(
+            "SA3",
+            "A2A_COMMUNICATE",
+            "REJECTED",
+            {"target_agent": "SA7", "reason": a2a_reason},
+        )
         result["sb7_delivery"] = False
 
     return result
@@ -220,8 +259,9 @@ sb3_agent = Agent(
         "- HIGH: When 3 or more risky ports are detected\n"
         "- MEDIUM: When 1-2 risky ports are detected\n"
         "- LOW: When no risky ports are detected\n"
-    )
+    ),
 )
+
 
 # Start A2A server
 def start_server():
@@ -232,9 +272,12 @@ def start_server():
     )
     server.serve()
 
+
 # Maintain event loop
 async def main_loop():
-    print("sb3_agent started. Waiting for diagnostic results from sb2_agent/sb4_agent...")
+    print(
+        "sb3_agent started. Waiting for diagnostic results from sb2_agent/sb4_agent..."
+    )
     try:
         while True:
             await asyncio.sleep(1)
@@ -242,6 +285,7 @@ async def main_loop():
         print("Event loop was cancelled.")
     except KeyboardInterrupt:
         print("Interrupted by user.")
+
 
 if __name__ == "__main__":
     threading.Thread(target=start_server, daemon=True).start()

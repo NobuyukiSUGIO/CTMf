@@ -14,16 +14,17 @@ See tests/test_agents/test_sub7_agent.py for those tests.
 
 import os
 import sys
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock
 
 # Already mocked by conftest.py, so direct import is possible
 import main_agent
 
-
 # ============================================================
 # Tests for check_consent_document
 # ============================================================
+
 
 class TestCheckConsentDocument:
     """Tests for check_consent_document()"""
@@ -68,12 +69,14 @@ class TestCheckConsentDocument:
 # Tests for create_main_agent
 # ============================================================
 
+
 class TestCreateMainAgent:
     """Tests for create_main_agent(consent_verified)"""
 
     def test_create_agent_with_consent(self):
         """Agent is created when consent has been verified"""
         from strands import Agent
+
         agent = main_agent.create_main_agent(consent_verified=True)
         # Agent is mocked, so verify that the call was made
         assert Agent.called or agent is not None
@@ -81,12 +84,14 @@ class TestCreateMainAgent:
     def test_create_agent_without_consent(self):
         """Agent is created even when consent has not been verified"""
         from strands import Agent
+
         agent = main_agent.create_main_agent(consent_verified=False)
         assert Agent.called or agent is not None
 
     def test_agent_name_is_main_agent(self):
         """Agent name is main_agent"""
         from strands import Agent
+
         Agent.reset_mock()
         main_agent.create_main_agent(consent_verified=True)
 
@@ -97,17 +102,22 @@ class TestCreateMainAgent:
     def test_consent_status_in_system_prompt_verified(self):
         """When consent is verified, system_prompt contains confirmation message"""
         from strands import Agent
+
         Agent.reset_mock()
         main_agent.create_main_agent(consent_verified=True)
 
         call_kwargs = Agent.call_args
         if call_kwargs and call_kwargs.kwargs:
             prompt = call_kwargs.kwargs.get("system_prompt", "")
-            assert "Diagnostics can be executed" in prompt or "has been confirmed" in prompt
+            assert (
+                "Diagnostics can be executed" in prompt
+                or "has been confirmed" in prompt
+            )
 
     def test_consent_status_in_system_prompt_not_verified(self):
         """When consent is not verified, system_prompt contains warning message"""
         from strands import Agent
+
         Agent.reset_mock()
         main_agent.create_main_agent(consent_verified=False)
 
@@ -120,6 +130,7 @@ class TestCreateMainAgent:
 # ============================================================
 # Tests for module-level constants
 # ============================================================
+
 
 class TestModuleConstants:
     """Tests for module-level constants and settings"""

@@ -3,13 +3,15 @@ pytest configuration and fixtures
 
 Defines fixtures commonly used across all tests.
 """
+
 import os
+import shutil
 import sys
 import tempfile
-import shutil
 from pathlib import Path
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 # Add project root to PYTHONPATH
 project_root = Path(__file__).parent.parent
@@ -43,9 +45,11 @@ def temp_file():
 @pytest.fixture(scope="function")
 def mock_env_vars(monkeypatch):
     """Mock for environment variables"""
+
     def _set_env(env_dict):
         for key, value in env_dict.items():
             monkeypatch.setenv(key, value)
+
     return _set_env
 
 
@@ -87,9 +91,7 @@ def sample_cve_data():
         "severity": "HIGH",
         "published_date": "2024-01-15T10:00:00",
         "last_modified_date": "2024-01-20T15:30:00",
-        "references": [
-            "https://nvd.nist.gov/vuln/detail/CVE-2024-12345"
-        ]
+        "references": ["https://nvd.nist.gov/vuln/detail/CVE-2024-12345"],
     }
 
 
@@ -111,9 +113,9 @@ def sample_mitre_attack_data():
                     {
                         "source_name": "mitre-attack",
                         "external_id": "T1110",
-                        "url": "https://attack.mitre.org/techniques/T1110"
+                        "url": "https://attack.mitre.org/techniques/T1110",
                     }
-                ]
+                ],
             },
             {
                 "type": "attack-pattern",
@@ -126,11 +128,11 @@ def sample_mitre_attack_data():
                     {
                         "source_name": "mitre-attack",
                         "external_id": "T1021.002",
-                        "url": "https://attack.mitre.org/techniques/T1021/002"
+                        "url": "https://attack.mitre.org/techniques/T1021/002",
                     }
-                ]
-            }
-        ]
+                ],
+            },
+        ],
     }
 
 
@@ -142,7 +144,7 @@ def sample_user_data():
         "email": "testuser@example.com",
         "full_name": "Test User",
         "role": "operator",
-        "is_active": True
+        "is_active": True,
     }
 
 
@@ -156,15 +158,25 @@ def sample_scan_results():
         "open_ports": ["21", "22", "80", "443", "445"],
         "risk_level": "HIGH",
         "risky_ports": [
-            {"port": "21", "protocol": "tcp", "service": "ftp", "risk_reason": "FTP (plaintext communication, risk of anonymous access)"},
-            {"port": "445", "protocol": "tcp", "service": "microsoft-ds", "risk_reason": "SMB (ransomware and EternalBlue target)"}
+            {
+                "port": "21",
+                "protocol": "tcp",
+                "service": "ftp",
+                "risk_reason": "FTP (plaintext communication, risk of anonymous access)",
+            },
+            {
+                "port": "445",
+                "protocol": "tcp",
+                "service": "microsoft-ds",
+                "risk_reason": "SMB (ransomware and EternalBlue target)",
+            },
         ],
         "safe_ports": [
             {"port": "22", "protocol": "tcp", "service": "ssh"},
             {"port": "80", "protocol": "tcp", "service": "http"},
-            {"port": "443", "protocol": "tcp", "service": "https"}
+            {"port": "443", "protocol": "tcp", "service": "https"},
         ],
-        "timestamp": "2026-02-17T10:00:00"
+        "timestamp": "2026-02-17T10:00:00",
     }
 
 

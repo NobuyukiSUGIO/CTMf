@@ -7,8 +7,11 @@ Tests for settings management:
 - Type safety
 - Singleton pattern
 """
-import pytest
+
 import os
+
+import pytest
+
 from common.settings import Settings, get_settings, reload_settings
 
 
@@ -142,12 +145,14 @@ class TestProductionSettings:
 
     def test_production_environment(self, mock_env_vars):
         """Production environment settings are loaded correctly"""
-        mock_env_vars({
-            "ENVIRONMENT": "production",
-            "LOG_LEVEL": "WARNING",
-            "CACHE_TTL_DAYS": "30",
-            "INTERACTIVE_MODE": "false"
-        })
+        mock_env_vars(
+            {
+                "ENVIRONMENT": "production",
+                "LOG_LEVEL": "WARNING",
+                "CACHE_TTL_DAYS": "30",
+                "INTERACTIVE_MODE": "false",
+            }
+        )
         settings = Settings()
         assert settings.environment == "production"
         assert settings.log_level == "WARNING"
@@ -160,11 +165,13 @@ class TestDevelopmentSettings:
 
     def test_development_environment(self, mock_env_vars):
         """Development environment settings are loaded correctly"""
-        mock_env_vars({
-            "ENVIRONMENT": "development",
-            "LOG_LEVEL": "DEBUG",
-            "INTERACTIVE_MODE": "true"
-        })
+        mock_env_vars(
+            {
+                "ENVIRONMENT": "development",
+                "LOG_LEVEL": "DEBUG",
+                "INTERACTIVE_MODE": "true",
+            }
+        )
         settings = Settings()
         assert settings.environment == "development"
         assert settings.log_level == "DEBUG"
@@ -207,18 +214,23 @@ class TestBedrockSettings:
         assert "nova" in settings.bedrock_model_id.lower()
 
 
-@pytest.mark.parametrize("env,log_level,interactive", [
-    ("development", "DEBUG", True),
-    ("production", "WARNING", False),
-    ("testing", "INFO", False),
-])
+@pytest.mark.parametrize(
+    "env,log_level,interactive",
+    [
+        ("development", "DEBUG", True),
+        ("production", "WARNING", False),
+        ("testing", "INFO", False),
+    ],
+)
 def test_environment_presets(env, log_level, interactive, mock_env_vars):
     """Parameterized test for environment presets"""
-    mock_env_vars({
-        "ENVIRONMENT": env,
-        "LOG_LEVEL": log_level,
-        "INTERACTIVE_MODE": str(interactive).lower()
-    })
+    mock_env_vars(
+        {
+            "ENVIRONMENT": env,
+            "LOG_LEVEL": log_level,
+            "INTERACTIVE_MODE": str(interactive).lower(),
+        }
+    )
     settings = Settings()
     assert settings.environment == env
     assert settings.log_level == log_level

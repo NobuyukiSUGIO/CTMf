@@ -12,9 +12,9 @@ Tests cover:
 
 import json
 import os
+import sqlite3
 import sys
 import time
-import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -27,7 +27,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from common.audit_logger import AuditLogger
-from common.audit_models import create_audit_entry, AuditActionType, AuditResult
+from common.audit_models import AuditActionType, AuditResult, create_audit_entry
 
 
 # ---------------------------------------------------------------------------
@@ -402,7 +402,9 @@ class TestAuditLoggerHMAC:
 
         assert hmac_a != hmac_b, "Different HMAC keys should produce different HMACs"
 
-    def test_log_entry_includes_hmac_when_key_set(self, logger_with_hmac, json_log_path):
+    def test_log_entry_includes_hmac_when_key_set(
+        self, logger_with_hmac, json_log_path
+    ):
         entry = create_audit_entry(
             username="hmac_user",
             action_type=AuditActionType.SCAN_EXECUTE,

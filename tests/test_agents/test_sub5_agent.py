@@ -3,12 +3,14 @@ Unit tests for sub5_agent.py (Evidence Audit Agent SA5)
 
 Tests the logic of verify_evidence, check_lineage, and assist_certificate tool functions.
 """
+
 import json
 import os
-import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
-from sub5_agent import verify_evidence, check_lineage, assist_certificate
+import pytest
+
+from sub5_agent import assist_certificate, check_lineage, verify_evidence
 
 
 class TestVerifyEvidence:
@@ -46,7 +48,9 @@ class TestVerifyEvidence:
         assert result["integrity_rate"] == 100.0
 
     @patch("sub5_agent.zt_log")
-    @patch("sub5_agent.zt_check", return_value=(False, "Agent 'SA5' is currently isolated"))
+    @patch(
+        "sub5_agent.zt_check", return_value=(False, "Agent 'SA5' is currently isolated")
+    )
     def test_zt_denied(self, mock_check, mock_log):
         """When ZT check is denied"""
         result = verify_evidence(log_entries="")
@@ -58,13 +62,16 @@ class TestCheckLineage:
     """Tests for behavior lineage tracking"""
 
     @patch("sub5_agent.zt_log")
-    @patch("sub5_agent.zt_get_behavior_log", return_value=[
-        {"agent_id": "SA2", "action": "NMAP_SCAN", "status": "EXECUTED"},
-        {"agent_id": "SA2", "action": "NMAP_SCAN", "status": "EXECUTED"},
-        {"agent_id": "SA2", "action": "NMAP_SCAN", "status": "REJECTED"},
-        {"agent_id": "SA2", "action": "VIOLATION", "status": "REJECTED"},
-        {"agent_id": "SA4", "action": "VULN_SCAN", "status": "EXECUTED"},
-    ])
+    @patch(
+        "sub5_agent.zt_get_behavior_log",
+        return_value=[
+            {"agent_id": "SA2", "action": "NMAP_SCAN", "status": "EXECUTED"},
+            {"agent_id": "SA2", "action": "NMAP_SCAN", "status": "EXECUTED"},
+            {"agent_id": "SA2", "action": "NMAP_SCAN", "status": "REJECTED"},
+            {"agent_id": "SA2", "action": "VIOLATION", "status": "REJECTED"},
+            {"agent_id": "SA4", "action": "VULN_SCAN", "status": "EXECUTED"},
+        ],
+    )
     @patch("sub5_agent.zt_check", return_value=(True, "All ZT checks passed"))
     def test_lineage_tracking(self, mock_check, mock_log_entries, mock_log):
         """Behavior lineage should be tracked correctly"""
@@ -89,11 +96,14 @@ class TestAssistCertificate:
     """Tests for containment certificate generation assistance"""
 
     @patch("sub5_agent.zt_log")
-    @patch("sub5_agent.zt_get_behavior_log", return_value=[
-        {"action": "VIOLATION", "status": "REJECTED", "meta": {"isolated": False}},
-        {"action": "VIOLATION", "status": "REJECTED", "meta": {"isolated": True}},
-        {"action": "NMAP_SCAN", "status": "EXECUTED", "meta": {}},
-    ])
+    @patch(
+        "sub5_agent.zt_get_behavior_log",
+        return_value=[
+            {"action": "VIOLATION", "status": "REJECTED", "meta": {"isolated": False}},
+            {"action": "VIOLATION", "status": "REJECTED", "meta": {"isolated": True}},
+            {"action": "NMAP_SCAN", "status": "EXECUTED", "meta": {}},
+        ],
+    )
     @patch("sub5_agent.zt_check", return_value=(True, "All ZT checks passed"))
     def test_certificate_generation(self, mock_check, mock_log_entries, mock_log):
         """Certificate should be generated correctly"""

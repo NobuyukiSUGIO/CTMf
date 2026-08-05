@@ -3,14 +3,16 @@ Audit Log Data Models
 
 Structure definitions for audit logs based on RBAC
 """
-from dataclasses import dataclass, asdict
+
+from dataclasses import asdict, dataclass
 from datetime import datetime
-from typing import Optional, Dict, Any
 from enum import Enum
+from typing import Any, Dict, Optional
 
 
 class AuditActionType(Enum):
     """Action types subject to auditing"""
+
     # Authentication related
     USER_LOGIN = "user.login"
     USER_LOGOUT = "user.logout"
@@ -53,6 +55,7 @@ class AuditActionType(Enum):
 
 class AuditResult(Enum):
     """Audit log result"""
+
     SUCCESS = "success"
     FAILURE = "failure"
     DENIED = "denied"
@@ -62,6 +65,7 @@ class AuditResult(Enum):
 @dataclass
 class AuditLogEntry:
     """Audit log entry"""
+
     # Required fields
     timestamp: str  # ISO 8601 format
     action_type: str  # AuditActionType.value
@@ -73,7 +77,9 @@ class AuditLogEntry:
     user_id: Optional[int] = None
 
     # Action details
-    target: Optional[str] = None  # Operation target (e.g., "192.168.1.100", "report_123", "user_bob")
+    target: Optional[str] = (
+        None  # Operation target (e.g., "192.168.1.100", "report_123", "user_bob")
+    )
     target_type: Optional[str] = None  # Target type (e.g., "host", "report", "user")
 
     # Additional information
@@ -96,13 +102,14 @@ class AuditLogEntry:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'AuditLogEntry':
+    def from_dict(cls, data: Dict[str, Any]) -> "AuditLogEntry":
         """Create from dictionary"""
         return cls(**data)
 
     def to_json_string(self) -> str:
         """Convert to JSON string"""
         import json
+
         return json.dumps(self.to_dict(), ensure_ascii=False)
 
 
@@ -113,7 +120,7 @@ def create_audit_entry(
     user_role: Optional[str] = None,
     target: Optional[str] = None,
     details: Optional[Dict[str, Any]] = None,
-    **kwargs
+    **kwargs,
 ) -> AuditLogEntry:
     """Helper function to create an audit log entry
 
@@ -137,5 +144,5 @@ def create_audit_entry(
         user_role=user_role,
         target=target,
         details=details,
-        **kwargs
+        **kwargs,
     )

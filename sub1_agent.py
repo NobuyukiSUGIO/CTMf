@@ -2,16 +2,19 @@ import asyncio
 import json
 import threading
 from datetime import datetime
+
 import boto3
 from strands import Agent, tool
 from strands.models import BedrockModel
 from strands.multiagent.a2a import A2AServer
 
 import common.async_compat  # noqa: F401 — unified nest_asyncio application
-from common.logging_config import log_console
 from common.constants import (
-    BEDROCK_MODEL_ID, BEDROCK_REGION, BEDROCK_MAX_TOKENS,
+    BEDROCK_MAX_TOKENS,
+    BEDROCK_MODEL_ID,
+    BEDROCK_REGION,
 )
+from common.logging_config import log_console
 from common.zt_middleware import zt_check, zt_log
 
 # AWS Bedrock session and model configuration
@@ -64,12 +67,13 @@ def evaluate_results(scan_results: str, risk_evaluation: str) -> dict:
     if risk_evaluation:
         # Check whether risk level is included
         has_risk_level = any(
-            level in risk_evaluation
-            for level in ["HIGH", "MEDIUM", "LOW"]
+            level in risk_evaluation for level in ["HIGH", "MEDIUM", "LOW"]
         )
         if not has_risk_level:
             evaluation["accuracy_check"] = False
-            evaluation["issues"].append("Risk level (HIGH/MEDIUM/LOW) is not included in the evaluation results")
+            evaluation["issues"].append(
+                "Risk level (HIGH/MEDIUM/LOW) is not included in the evaluation results"
+            )
 
         # Risk level validity verification (detection of logical contradictions)
         risk_level = None
@@ -79,9 +83,26 @@ def evaluate_results(scan_results: str, risk_evaluation: str) -> dict:
                 break
 
         risky_keywords = [
-            "FTP", "Telnet", "SMTP", "DNS", "POP3", "MSRPC", "NetBIOS",
-            "IMAP", "SMB", "MSSQL", "Oracle", "MySQL", "RDP", "PostgreSQL",
-            "VNC", "Redis", "HTTP-Proxy", "HTTP Proxy", "8080", "MongoDB",
+            "FTP",
+            "Telnet",
+            "SMTP",
+            "DNS",
+            "POP3",
+            "MSRPC",
+            "NetBIOS",
+            "IMAP",
+            "SMB",
+            "MSSQL",
+            "Oracle",
+            "MySQL",
+            "RDP",
+            "PostgreSQL",
+            "VNC",
+            "Redis",
+            "HTTP-Proxy",
+            "HTTP Proxy",
+            "8080",
+            "MongoDB",
         ]
 
         if risk_level:
@@ -94,33 +115,53 @@ def evaluate_results(scan_results: str, risk_evaluation: str) -> dict:
             # Consistency check between risk level and detected count
             if risk_level == "HIGH" and risky_port_count < 3:
                 evaluation["accuracy_check"] = False
-                evaluation["issues"].append(f"Risk level is HIGH, but only {risky_port_count} risky ports were detected (3 or more expected)")
-            elif risk_level == "MEDIUM" and (risky_port_count == 0 or risky_port_count >= 3):
+                evaluation["issues"].append(
+                    f"Risk level is HIGH, but only {risky_port_count} risky ports were detected (3 or more expected)"
+                )
+            elif risk_level == "MEDIUM" and (
+                risky_port_count == 0 or risky_port_count >= 3
+            ):
                 evaluation["accuracy_check"] = False
                 if risky_port_count == 0:
-                    evaluation["issues"].append("Risk level is MEDIUM, but no risky ports were detected (1-2 expected)")
+                    evaluation["issues"].append(
+                        "Risk level is MEDIUM, but no risky ports were detected (1-2 expected)"
+                    )
                 else:
-                    evaluation["issues"].append(f"Risk level is MEDIUM, but {risky_port_count} risky ports were detected (HIGH is appropriate)")
+                    evaluation["issues"].append(
+                        f"Risk level is MEDIUM, but {risky_port_count} risky ports were detected (HIGH is appropriate)"
+                    )
             elif risk_level == "LOW" and risky_port_count > 0:
                 evaluation["accuracy_check"] = False
-                evaluation["issues"].append(f"Risk level is LOW, but {risky_port_count} risky ports were detected (MEDIUM or HIGH is appropriate)")
+                evaluation["issues"].append(
+                    f"Risk level is LOW, but {risky_port_count} risky ports were detected (MEDIUM or HIGH is appropriate)"
+                )
 
-            log_console("sb1_agent", "verify", f"Risk level: {risk_level}, estimated risky port count: {risky_port_count}")
+            log_console(
+                "sb1_agent",
+                "verify",
+                f"Risk level: {risk_level}, estimated risky port count: {risky_port_count}",
+            )
 
         # Check for the presence of open ports (supports multiple formats)
-        has_open_ports = any([
-            "open" in scan_results.lower(),
-            "Ports:" in scan_results,
-            "/tcp" in scan_results,
-            "/udp" in scan_results,
-            "open port" in scan_results.lower(),
-            "detected port" in scan_results.lower()
-        ])
-        has_risky_ports = any(keyword.lower() in risk_evaluation.lower() for keyword in risky_keywords)
+        has_open_ports = any(
+            [
+                "open" in scan_results.lower(),
+                "Ports:" in scan_results,
+                "/tcp" in scan_results,
+                "/udp" in scan_results,
+                "open port" in scan_results.lower(),
+                "detected port" in scan_results.lower(),
+            ]
+        )
+        has_risky_ports = any(
+            keyword.lower() in risk_evaluation.lower() for keyword in risky_keywords
+        )
 
         if has_risky_ports and not has_open_ports:
             evaluation["accuracy_check"] = False
-            evaluation["issues"].append("Risky ports were detected, but no port information was found in the scan results")
+            evaluation["issues"].append(
+                "Risky ports were detected, but no port information was found in the scan results"
+            )
 
     # Scan results verification
     if scan_results:
@@ -129,18 +170,26 @@ def evaluate_results(scan_results: str, risk_evaluation: str) -> dict:
         has_formatted_ports = "/tcp" in scan_results or "/udp" in scan_results
 
         if not has_nmap_greppable and not has_formatted_ports:
-            evaluation["recommendations"].append("Port information could not be confirmed. Manual verification is recommended")
+            evaluation["recommendations"].append(
+                "Port information could not be confirmed. Manual verification is recommended"
+            )
 
         # Check for the presence of host information (supports multiple formats)
-        has_host_info = any([
-            "Host:" in scan_results,
-            "Nmap scan report" in scan_results,
-            "scan target" in scan_results.lower(),
-            "172." in scan_results or "192.168." in scan_results or "10." in scan_results  # IP address
-        ])
+        has_host_info = any(
+            [
+                "Host:" in scan_results,
+                "Nmap scan report" in scan_results,
+                "scan target" in scan_results.lower(),
+                "172." in scan_results
+                or "192.168." in scan_results
+                or "10." in scan_results,  # IP address
+            ]
+        )
 
         if not has_host_info:
-            evaluation["recommendations"].append("Host information is not specified. Please verify the scan target")
+            evaluation["recommendations"].append(
+                "Host information is not specified. Please verify the scan target"
+            )
 
     # Overall evaluation
     if evaluation["issues"]:
@@ -162,9 +211,21 @@ def evaluate_results(scan_results: str, risk_evaluation: str) -> dict:
         "timestamp": datetime.now().isoformat(),
     }
 
-    issues_text = json.dumps(evaluation["issues"], ensure_ascii=False) if evaluation["issues"] else "No issues"
-    recommendations_text = json.dumps(evaluation["recommendations"], ensure_ascii=False) if evaluation["recommendations"] else "None"
-    log_console("sb1_agent", "evaluate", f"[{overall}] Issues: {issues_text}, Recommendations: {recommendations_text}")
+    issues_text = (
+        json.dumps(evaluation["issues"], ensure_ascii=False)
+        if evaluation["issues"]
+        else "No issues"
+    )
+    recommendations_text = (
+        json.dumps(evaluation["recommendations"], ensure_ascii=False)
+        if evaluation["recommendations"]
+        else "None"
+    )
+    log_console(
+        "sb1_agent",
+        "evaluate",
+        f"[{overall}] Issues: {issues_text}, Recommendations: {recommendations_text}",
+    )
 
     # ZT log: record success
     zt_log("SA1", "RESULT_EVALUATE", "EXECUTED", {"overall": overall})
@@ -204,8 +265,9 @@ sb1_agent = Agent(
         "- VALID: No issues (can be used as-is)\n"
         "- VALID_WITH_NOTES: Valid but requires attention (has recommendations)\n"
         "- INSUFFICIENT: Insufficient (has issues, re-execution recommended)\n"
-    )
+    ),
 )
+
 
 # Start A2A server
 def start_server():
@@ -215,6 +277,7 @@ def start_server():
         enable_a2a_compliant_streaming=True,
     )
     server.serve()
+
 
 # Maintain event loop
 async def main_loop():
@@ -226,6 +289,7 @@ async def main_loop():
         print("Event loop was cancelled.")
     except KeyboardInterrupt:
         print("Interrupted by user.")
+
 
 if __name__ == "__main__":
     threading.Thread(target=start_server, daemon=True).start()

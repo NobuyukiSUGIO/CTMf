@@ -1,7 +1,9 @@
 """
 Unit tests for common/nmap_utils.py
 """
+
 import pytest
+
 from common.nmap_utils import parse_nmap_greppable, parse_nmap_standard
 
 

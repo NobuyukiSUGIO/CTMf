@@ -7,11 +7,11 @@ Multi-format output (JSON/HTML) and management via SQLite database
 """
 
 import html
-import os
 import json
+import os
 import sqlite3
 from datetime import datetime, timedelta
-from typing import Optional, List, Dict
+from typing import Dict, List, Optional
 
 
 class ReportManager:
@@ -54,7 +54,7 @@ class ReportManager:
         format: str = "json",
         risk_level: Optional[str] = None,
         target_host: Optional[str] = None,
-        generated_by: str = "main_agent"
+        generated_by: str = "main_agent",
     ) -> Dict:
         """
         Save a report
@@ -78,7 +78,9 @@ class ReportManager:
         if format == "json":
             self._save_json(filepath, title, content, generated_by)
         elif format == "html":
-            self._save_html(filepath, title, content, risk_level, target_host, generated_by)
+            self._save_html(
+                filepath, title, content, risk_level, target_host, generated_by
+            )
         else:
             raise ValueError(f"Unsupported format: {format}")
 
@@ -91,7 +93,7 @@ class ReportManager:
             filepath=filepath,
             risk_level=risk_level,
             target_host=target_host,
-            generated_by=generated_by
+            generated_by=generated_by,
         )
 
         return {
@@ -99,7 +101,7 @@ class ReportManager:
             "filepath": filepath,
             "filename": filename,
             "format": format,
-            "timestamp": datetime.now().isoformat()
+            "timestamp": datetime.now().isoformat(),
         }
 
     def _save_json(self, filepath: str, title: str, content: str, generated_by: str):
@@ -121,7 +123,7 @@ class ReportManager:
         content: str,
         risk_level: Optional[str],
         target_host: Optional[str],
-        generated_by: str
+        generated_by: str,
     ):
         """Save in HTML format"""
         risk_color = {
@@ -248,14 +250,26 @@ class ReportManager:
         filepath: str,
         risk_level: Optional[str],
         target_host: Optional[str],
-        generated_by: str
+        generated_by: str,
     ):
         """Record in database"""
         conn = sqlite3.connect(self.db_path)
-        conn.execute("""
+        conn.execute(
+            """
             INSERT INTO reports (timestamp, title, content, format, filepath, risk_level, target_host, generated_by)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        """, (timestamp, title, content, format, filepath, risk_level, target_host, generated_by))
+        """,
+            (
+                timestamp,
+                title,
+                content,
+                format,
+                filepath,
+                risk_level,
+                target_host,
+                generated_by,
+            ),
+        )
         conn.commit()
         conn.close()
 
@@ -265,7 +279,7 @@ class ReportManager:
         end_date: Optional[str] = None,
         risk_level: Optional[str] = None,
         target_host: Optional[str] = None,
-        limit: int = 50
+        limit: int = 50,
     ) -> List[Dict]:
         """
         Search reports
@@ -343,12 +357,15 @@ class ReportManager:
         conn.row_factory = sqlite3.Row
 
         # Risk level changes
-        cursor = conn.execute("""
+        cursor = conn.execute(
+            """
             SELECT timestamp, risk_level
             FROM reports
             WHERE timestamp >= ? AND risk_level IS NOT NULL
             ORDER BY timestamp
-        """, (cutoff,))
+        """,
+            (cutoff,),
+        )
         risk_rows = [dict(row) for row in cursor.fetchall()]
 
         risk_level_counts = Counter(r["risk_level"] for r in risk_rows)
@@ -364,18 +381,22 @@ class ReportManager:
                 daily_risk[day][level] += 1
 
         # Port detection frequency (extract open port information from content)
-        cursor = conn.execute("""
+        cursor = conn.execute(
+            """
             SELECT content
             FROM reports
             WHERE timestamp >= ?
-        """, (cutoff,))
+        """,
+            (cutoff,),
+        )
 
         port_counter = Counter()
         import re
+
         for row in cursor.fetchall():
             content = row[0] or ""
             # Extract port number patterns
-            ports = re.findall(r'\b(\d{1,5})/(?:tcp|udp)', content)
+            ports = re.findall(r"\b(\d{1,5})/(?:tcp|udp)", content)
             port_counter.update(ports)
 
         conn.close()

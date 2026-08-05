@@ -11,6 +11,7 @@ Tests all public APIs of the file-based ZT middleware:
 
 Uses only Python standard library, same as agent_security.py.
 """
+
 import json
 import math
 import os
@@ -24,10 +25,10 @@ import pytest
 # switch to a temporary directory for each test
 from common import zt_middleware
 
-
 # ============================================================
 # Fixtures
 # ============================================================
+
 
 @pytest.fixture(autouse=True)
 def isolated_zt_state(tmp_path):
@@ -64,6 +65,7 @@ def initialized_state(isolated_zt_state):
 # initialize_state tests
 # ============================================================
 
+
 class TestInitializeState:
     """Tests for initialize_state"""
 
@@ -89,7 +91,17 @@ class TestInitializeState:
         with zt_middleware._get_lock():
             state = zt_middleware._read_state()
         agents = state["agents"]
-        assert set(agents.keys()) == {"MA", "SA1", "SA2", "SA3", "SA4", "SA5", "SA6", "SA7", "SA8"}
+        assert set(agents.keys()) == {
+            "MA",
+            "SA1",
+            "SA2",
+            "SA3",
+            "SA4",
+            "SA5",
+            "SA6",
+            "SA7",
+            "SA8",
+        }
 
     def test_default_initial_trust(self, initialized_state):
         """Default initial trust scores are set"""
@@ -149,6 +161,7 @@ class TestInitializeState:
 # ============================================================
 # zt_check tests
 # ============================================================
+
 
 class TestZtCheck:
     """Tests for zt_check pre-action verification gate"""
@@ -278,6 +291,7 @@ class TestZtCheck:
 # zt_log tests
 # ============================================================
 
+
 class TestZtLog:
     """Tests for zt_log post-action log recording"""
 
@@ -332,6 +346,7 @@ class TestZtLog:
 # zt_record_violation tests
 # ============================================================
 
+
 class TestZtRecordViolation:
     """Tests for zt_record_violation"""
 
@@ -384,6 +399,7 @@ class TestZtRecordViolation:
 # ============================================================
 # Trust score computation tests
 # ============================================================
+
 
 class TestTrustComputation:
     """Tests for trust score computation"""
@@ -458,6 +474,7 @@ class TestTrustComputation:
 # Isolation tests
 # ============================================================
 
+
 class TestIsolation:
     """Tests for isolation functionality"""
 
@@ -488,6 +505,7 @@ class TestIsolation:
 # ============================================================
 # HMAC integrity tests
 # ============================================================
+
 
 class TestHmacIntegrity:
     """Tests for HMAC signature and log integrity verification"""
@@ -545,6 +563,7 @@ class TestHmacIntegrity:
 # zt_get_behavior_log tests
 # ============================================================
 
+
 class TestBehaviorLog:
     """Tests for behavior log retrieval"""
 
@@ -569,6 +588,7 @@ class TestBehaviorLog:
 # ============================================================
 # Internal helper tests
 # ============================================================
+
 
 class TestInternalHelpers:
     """Tests for internal helper functions"""
@@ -619,6 +639,7 @@ class TestInternalHelpers:
 # ============================================================
 # Edge case and integration tests
 # ============================================================
+
 
 class TestEdgeCases:
     """Tests for edge cases"""
@@ -675,7 +696,9 @@ class TestEdgeCases:
         # 2. Communication check
         allowed, _ = zt_middleware.zt_check("SA2", "A2A_COMMUNICATE", "SA3")
         assert allowed is True
-        zt_middleware.zt_log("SA2", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA3"})
+        zt_middleware.zt_log(
+            "SA2", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA3"}
+        )
 
         # 3. Accumulate violations until isolation
         for i in range(10):

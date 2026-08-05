@@ -6,21 +6,23 @@ Circuit Breaker Pattern
 Temporarily blocks connections to a service upon consecutive failures to prevent overload.
 """
 
-import time
 import threading
+import time
 from enum import Enum
 from typing import Optional
 
 
 class CircuitState(Enum):
     """Circuit breaker states"""
-    CLOSED = "closed"        # Normal operation
-    OPEN = "open"            # Blocked (requests rejected)
+
+    CLOSED = "closed"  # Normal operation
+    OPEN = "open"  # Blocked (requests rejected)
     HALF_OPEN = "half_open"  # Test communication in progress
 
 
 class CircuitBreakerOpenError(Exception):
     """Raised when a request is rejected because the circuit breaker is in OPEN state"""
+
     def __init__(self, service_name: str, retry_after: float):
         self.service_name = service_name
         self.retry_after = retry_after
@@ -66,8 +68,10 @@ class CircuitBreaker:
         """Get current state (with automatic OPEN to HALF_OPEN transition)"""
         with self._lock:
             if self._state == CircuitState.OPEN:
-                if self._last_failure_time and \
-                   time.time() - self._last_failure_time >= self.recovery_timeout:
+                if (
+                    self._last_failure_time
+                    and time.time() - self._last_failure_time >= self.recovery_timeout
+                ):
                     self._state = CircuitState.HALF_OPEN
                     self._success_count = 0
             return self._state

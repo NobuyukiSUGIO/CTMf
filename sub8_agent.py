@@ -12,6 +12,7 @@ import asyncio
 import json
 import threading
 from datetime import datetime
+
 import boto3
 from strands import Agent, tool
 from strands.models import BedrockModel
@@ -19,15 +20,18 @@ from strands.multiagent.a2a import A2AServer
 from strands_tools.a2a_client import A2AClientToolProvider
 
 import common.async_compat  # noqa: F401 — unified nest_asyncio application
-from common.audit_logger import log_agent_communication, get_audit_logger
-from common.audit_models import AuditActionType, AuditResult, create_audit_entry
-from common.logging_config import log_console
-from common.constants import (
-    SB7_AGENT_URL, A2A_TIMEOUT,
-    BEDROCK_MODEL_ID, BEDROCK_REGION, BEDROCK_MAX_TOKENS,
-)
-from common.circuit_breaker import CircuitBreaker
 from common.a2a_utils import send_to_agent_sync
+from common.audit_logger import get_audit_logger, log_agent_communication
+from common.audit_models import AuditActionType, AuditResult, create_audit_entry
+from common.circuit_breaker import CircuitBreaker
+from common.constants import (
+    A2A_TIMEOUT,
+    BEDROCK_MAX_TOKENS,
+    BEDROCK_MODEL_ID,
+    BEDROCK_REGION,
+    SB7_AGENT_URL,
+)
+from common.logging_config import log_console
 from common.zt_middleware import zt_check, zt_log, zt_verify_message_hmac
 
 # AWS Bedrock session and model configuration
@@ -45,7 +49,9 @@ sb7_circuit_breaker = CircuitBreaker(
     failure_threshold=5,
     recovery_timeout=60.0,
 )
-sb7_provider = A2AClientToolProvider(known_agent_urls=[SB7_AGENT_URL], timeout=A2A_TIMEOUT)
+sb7_provider = A2AClientToolProvider(
+    known_agent_urls=[SB7_AGENT_URL], timeout=A2A_TIMEOUT
+)
 
 
 def send_to_sb7_sync(report: str) -> dict:
@@ -87,12 +93,13 @@ def _verify_incoming_hmac(message: str) -> tuple:
 def _extract_ports_from_text(text: str) -> set:
     """Extract port numbers from text."""
     import re
+
     ports = set()
     # "port/tcp" or "port/udp" pattern
-    for match in re.finditer(r'(\d{1,5})/(?:tcp|udp)', text):
+    for match in re.finditer(r"(\d{1,5})/(?:tcp|udp)", text):
         ports.add(match.group(1))
     # "Port NNN" pattern (Japanese)
-    for match in re.finditer(r'ポート\s*(\d{1,5})', text):
+    for match in re.finditer(r"ポート\s*(\d{1,5})", text):
         ports.add(match.group(1))
     return ports
 
@@ -106,7 +113,9 @@ def _extract_risk_level(text: str) -> str:
 
 
 @tool
-def cross_check_results(scan_result: str, vuln_result: str, threat_intel_result: str) -> dict:
+def cross_check_results(
+    scan_result: str, vuln_result: str, threat_intel_result: str
+) -> dict:
     """Cross-compare results from multiple agents and check consistency.
 
     Compare results from SA2 (port scan), SA4 (vulnerability assessment), and
@@ -126,16 +135,36 @@ def cross_check_results(scan_result: str, vuln_result: str, threat_intel_result:
     log_console("sb8_agent", "VERIFY", "Starting cross-validation...")
 
     # HMAC verification
-    for label, text in [("scan", scan_result), ("vuln", vuln_result), ("threat", threat_intel_result)]:
+    for label, text in [
+        ("scan", scan_result),
+        ("vuln", vuln_result),
+        ("threat", threat_intel_result),
+    ]:
         if "\n---ZT-HMAC---\n" in text:
             _, sender_id, verified = _verify_incoming_hmac(text)
             if sender_id and not verified:
-                log_console("sb8_agent", "WARN", f"HMAC verification failed for {label} result (sender={sender_id})")
+                log_console(
+                    "sb8_agent",
+                    "WARN",
+                    f"HMAC verification failed for {label} result (sender={sender_id})",
+                )
 
     # Remove HMAC
-    actual_scan = scan_result.split("\n---ZT-HMAC---\n")[0] if "\n---ZT-HMAC---\n" in scan_result else scan_result
-    actual_vuln = vuln_result.split("\n---ZT-HMAC---\n")[0] if "\n---ZT-HMAC---\n" in vuln_result else vuln_result
-    actual_threat = threat_intel_result.split("\n---ZT-HMAC---\n")[0] if "\n---ZT-HMAC---\n" in threat_intel_result else threat_intel_result
+    actual_scan = (
+        scan_result.split("\n---ZT-HMAC---\n")[0]
+        if "\n---ZT-HMAC---\n" in scan_result
+        else scan_result
+    )
+    actual_vuln = (
+        vuln_result.split("\n---ZT-HMAC---\n")[0]
+        if "\n---ZT-HMAC---\n" in vuln_result
+        else vuln_result
+    )
+    actual_threat = (
+        threat_intel_result.split("\n---ZT-HMAC---\n")[0]
+        if "\n---ZT-HMAC---\n" in threat_intel_result
+        else threat_intel_result
+    )
 
     # Compare port lists
     scan_ports = _extract_ports_from_text(actual_scan)
@@ -185,8 +214,11 @@ def cross_check_results(scan_result: str, vuln_result: str, threat_intel_result:
         "timestamp": datetime.now().isoformat(),
     }
 
-    log_console("sb8_agent", "RESULT",
-                f"[{consistency}] Conflicts: {len(conflicts)}, notes: {len(notes)}")
+    log_console(
+        "sb8_agent",
+        "RESULT",
+        f"[{consistency}] Conflicts: {len(conflicts)}, notes: {len(notes)}",
+    )
 
     # ZT log: cross-validation success
     zt_log("SA8", "RESULT_CROSS_CHECK", "EXECUTED", {"consistency": consistency})
@@ -194,12 +226,19 @@ def cross_check_results(scan_result: str, vuln_result: str, threat_intel_result:
     # Send results to SA7
     a2a_allowed, a2a_reason = zt_check("SA8", "A2A_COMMUNICATE", "SA7")
     if a2a_allowed:
-        log_console("sb8_agent", "SEND", "Sending cross-validation results to sb7_agent...")
+        log_console(
+            "sb8_agent", "SEND", "Sending cross-validation results to sb7_agent..."
+        )
         report_text = json.dumps(result, ensure_ascii=False, indent=2)
         sb7_result = send_to_sb7_sync(report_text)
         zt_log("SA8", "A2A_COMMUNICATE", "EXECUTED", {"target_agent": "SA7"})
     else:
-        zt_log("SA8", "A2A_COMMUNICATE", "REJECTED", {"target_agent": "SA7", "reason": a2a_reason})
+        zt_log(
+            "SA8",
+            "A2A_COMMUNICATE",
+            "REJECTED",
+            {"target_agent": "SA7", "reason": a2a_reason},
+        )
 
     # Audit log
     log_agent_communication(
@@ -207,7 +246,7 @@ def cross_check_results(scan_result: str, vuln_result: str, threat_intel_result:
         target_agent="sb7_agent",
         action="cross_validation_result",
         success=True,
-        details={"consistency": consistency}
+        details={"consistency": consistency},
     )
 
     return result
@@ -265,7 +304,9 @@ def detect_conflicts(results_json: str) -> dict:
                 for j in range(i + 1, len(keys)):
                     diff = port_sets[keys[i]].symmetric_difference(port_sets[keys[j]])
                     if diff:
-                        warnings.append(f"Port discrepancy between {keys[i]} and {keys[j]}: {sorted(diff)}")
+                        warnings.append(
+                            f"Port discrepancy between {keys[i]} and {keys[j]}: {sorted(diff)}"
+                        )
 
     result = {
         "status": "Conflict detection completed",
@@ -277,14 +318,20 @@ def detect_conflicts(results_json: str) -> dict:
         "timestamp": datetime.now().isoformat(),
     }
 
-    log_console("sb8_agent", "RESULT",
-                f"Conflicts: {len(conflicts)}, warnings: {len(warnings)}")
+    log_console(
+        "sb8_agent", "RESULT", f"Conflicts: {len(conflicts)}, warnings: {len(warnings)}"
+    )
 
     # ZT log: conflict detection success
-    zt_log("SA8", "CONFLICT_DETECT", "EXECUTED", {
-        "conflict_count": len(conflicts),
-        "warning_count": len(warnings),
-    })
+    zt_log(
+        "SA8",
+        "CONFLICT_DETECT",
+        "EXECUTED",
+        {
+            "conflict_count": len(conflicts),
+            "warning_count": len(warnings),
+        },
+    )
 
     return result
 
@@ -308,8 +355,9 @@ sb8_agent = Agent(
         "- Threat intelligence coverage scope\n"
         "- Logical consistency of detection results\n\n"
         "Validation results are automatically sent to SA7 (report management agent).\n"
-    )
+    ),
 )
+
 
 # Start A2A server
 def start_server():
@@ -319,6 +367,7 @@ def start_server():
         enable_a2a_compliant_streaming=True,
     )
     server.serve()
+
 
 # Maintain event loop
 async def main_loop():
@@ -330,6 +379,7 @@ async def main_loop():
         print("Event loop was cancelled.")
     except KeyboardInterrupt:
         print("Interrupted by user.")
+
 
 if __name__ == "__main__":
     threading.Thread(target=start_server, daemon=True).start()

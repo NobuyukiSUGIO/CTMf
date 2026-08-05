@@ -8,46 +8,48 @@ Port: 8000
 """
 
 import os
-import time
-import threading
-from collections import defaultdict
-from datetime import datetime, timedelta
-from typing import Dict, Optional, List
-from fastapi import FastAPI, HTTPException, Depends, Security, status, Request
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-import uvicorn
-import requests
 
 # Import common modules
 import sys
+import threading
+import time
+from collections import defaultdict
+from datetime import datetime, timedelta
+from typing import Dict, List, Optional
+
+import requests
+import uvicorn
+from fastapi import Depends, FastAPI, HTTPException, Request, Security, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
-from common.auth import (
-    create_access_token, create_refresh_token, verify_refresh_token,
-    verify_token, get_current_user,
-    check_permission, ROLES,
-    ACCESS_TOKEN_EXPIRE_MINUTES,
-)
-from common.user_manager import UserManager
 from common.audit_logger import (
     get_audit_logger,
-    log_user_login,
     log_permission_check,
+    log_report_access,
     log_scan_execution,
-    log_report_access
+    log_user_login,
 )
-from common.audit_models import (
-    AuditActionType,
-    AuditResult,
-    create_audit_entry
+from common.audit_models import AuditActionType, AuditResult, create_audit_entry
+from common.auth import (
+    ACCESS_TOKEN_EXPIRE_MINUTES,
+    ROLES,
+    check_permission,
+    create_access_token,
+    create_refresh_token,
+    get_current_user,
+    verify_refresh_token,
+    verify_token,
 )
+from common.user_manager import UserManager
 
 # FastAPI application
 app = FastAPI(
     title="Security Monitoring AI Agent - API Gateway",
     description="Authenticated API Gateway using JWT authentication",
-    version="1.0.0"
+    version="1.0.0",
 )
 
 # CORS configuration (controlled by environment variables)
@@ -59,10 +61,16 @@ if _cors_origins_env:
 elif _environment == "production":
     # Reject all origins if CORS_ALLOWED_ORIGINS is not set in production
     _cors_origins = []
-    print("[WARNING] CORS_ALLOWED_ORIGINS is not set in production. All CORS requests will be rejected.")
+    print(
+        "[WARNING] CORS_ALLOWED_ORIGINS is not set in production. All CORS requests will be rejected."
+    )
 else:
     # Allow only localhost in development environment
-    _cors_origins = ["http://localhost:3000", "http://localhost:8080", "http://127.0.0.1:3000"]
+    _cors_origins = [
+        "http://localhost:3000",
+        "http://localhost:8080",
+        "http://127.0.0.1:3000",
+    ]
 
 app.add_middleware(
     CORSMiddleware,
@@ -92,6 +100,7 @@ AGENTS = {
     "sa8": _AGENT_URLS["sb8_agent"],
 }
 
+
 # Log output function
 def log_info(message: str):
     log_console("api_gateway", "INFO", message)
@@ -100,6 +109,7 @@ def log_info(message: str):
 # Login attempt rate limit
 class LoginRateLimiter:
     """Limit login attempts per IP address"""
+
     def __init__(self, max_attempts: int = 5, window_seconds: int = 300):
         self.max_attempts = max_attempts
         self.window_seconds = window_seconds
@@ -111,8 +121,7 @@ class LoginRateLimiter:
             now = time.time()
             # Remove old entries
             self._attempts[key] = [
-                t for t in self._attempts[key]
-                if now - t < self.window_seconds
+                t for t in self._attempts[key] if now - t < self.window_seconds
             ]
             if len(self._attempts[key]) >= self.max_attempts:
                 return False
@@ -123,10 +132,10 @@ class LoginRateLimiter:
         with self._lock:
             now = time.time()
             self._attempts[key] = [
-                t for t in self._attempts[key]
-                if now - t < self.window_seconds
+                t for t in self._attempts[key] if now - t < self.window_seconds
             ]
             return max(0, self.max_attempts - len(self._attempts[key]))
+
 
 login_rate_limiter = LoginRateLimiter(max_attempts=5, window_seconds=300)
 
@@ -138,7 +147,7 @@ agent_rate_limiter = LoginRateLimiter(max_attempts=10, window_seconds=60)
 
 
 def get_verified_user(
-    credentials: HTTPAuthorizationCredentials = Security(HTTPBearer())
+    credentials: HTTPAuthorizationCredentials = Security(HTTPBearer()),
 ) -> Dict:
     """Get user with token invalidation check after password change"""
     user = verify_token(credentials)
@@ -149,6 +158,7 @@ def get_verified_user(
         db_user = user_manager.get_user(username)
         if db_user and db_user.get("password_changed_at"):
             from datetime import datetime
+
             pwd_changed = datetime.fromisoformat(db_user["password_changed_at"])
             token_issued = datetime.utcfromtimestamp(iat)
             if token_issued < pwd_changed:
@@ -222,6 +232,7 @@ class UserResponse(BaseModel):
 # Authentication endpoints
 # ============================================================
 
+
 @app.post("/api/login", response_model=TokenResponse, tags=["Authentication"])
 async def login(request: LoginRequest, raw_request: Request):
     """
@@ -242,7 +253,7 @@ async def login(request: LoginRequest, raw_request: Request):
             user_role="",
             success=False,
             ip_address=client_ip,
-            error_message="IP rate limit exceeded"
+            error_message="IP rate limit exceeded",
         )
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -257,7 +268,7 @@ async def login(request: LoginRequest, raw_request: Request):
             user_role="",
             success=False,
             ip_address=client_ip,
-            error_message="Username rate limit exceeded"
+            error_message="Username rate limit exceeded",
         )
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -276,7 +287,7 @@ async def login(request: LoginRequest, raw_request: Request):
             username=request.username,
             user_role="",
             success=False,
-            error_message="Incorrect username or password"
+            error_message="Incorrect username or password",
         )
 
         raise HTTPException(
@@ -296,11 +307,7 @@ async def login(request: LoginRequest, raw_request: Request):
     log_info(f"Login successful: {request.username} (role: {user['role']})")
 
     # Audit log: login success
-    log_user_login(
-        username=user["username"],
-        user_role=user["role"],
-        success=True
-    )
+    log_user_login(username=user["username"], user_role=user["role"], success=True)
 
     return {
         "access_token": access_token,
@@ -361,6 +368,7 @@ async def get_current_user_info(user: Dict = Depends(get_verified_user)):
 # User management endpoints (admin only)
 # ============================================================
 
+
 @app.get("/api/users", response_model=List[UserResponse], tags=["User Management"])
 async def list_users(user: Dict = Depends(get_verified_user)):
     """
@@ -372,12 +380,11 @@ async def list_users(user: Dict = Depends(get_verified_user)):
             username=user["username"],
             user_role=user["role"],
             action="list_users",
-            allowed=False
+            allowed=False,
         )
 
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin permission required"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Admin permission required"
         )
 
     # Audit log: permission check passed
@@ -385,7 +392,7 @@ async def list_users(user: Dict = Depends(get_verified_user)):
         username=user["username"],
         user_role=user["role"],
         action="list_users",
-        allowed=True
+        allowed=True,
     )
 
     users = user_manager.list_users()
@@ -393,14 +400,15 @@ async def list_users(user: Dict = Depends(get_verified_user)):
 
 
 @app.post("/api/users", response_model=UserResponse, tags=["User Management"])
-async def create_user(request: CreateUserRequest, user: Dict = Depends(get_verified_user)):
+async def create_user(
+    request: CreateUserRequest, user: Dict = Depends(get_verified_user)
+):
     """
     Create a user (admin only)
     """
     if user["role"] != "admin":
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin permission required"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Admin permission required"
         )
 
     try:
@@ -409,34 +417,34 @@ async def create_user(request: CreateUserRequest, user: Dict = Depends(get_verif
             password=request.password,
             role=request.role,
             email=request.email,
-            full_name=request.full_name
+            full_name=request.full_name,
         )
 
-        log_info(f"User created: {request.username} (role: {request.role}) by {user['username']}")
+        log_info(
+            f"User created: {request.username} (role: {request.role}) by {user['username']}"
+        )
 
         return {
             **new_user,
             "disabled": False,
             "updated_at": new_user["created_at"],
-            "last_login": None
+            "last_login": None,
         }
 
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
 @app.put("/api/users/{username}", tags=["User Management"])
-async def update_user(username: str, request: UpdateUserRequest, user: Dict = Depends(get_verified_user)):
+async def update_user(
+    username: str, request: UpdateUserRequest, user: Dict = Depends(get_verified_user)
+):
     """
     Update user information (admin only)
     """
     if user["role"] != "admin":
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin permission required"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Admin permission required"
         )
 
     try:
@@ -445,13 +453,13 @@ async def update_user(username: str, request: UpdateUserRequest, user: Dict = De
             role=request.role,
             email=request.email,
             full_name=request.full_name,
-            disabled=request.disabled
+            disabled=request.disabled,
         )
 
         if not success:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"User '{username}' not found"
+                detail=f"User '{username}' not found",
             )
 
         log_info(f"User updated: {username} by {user['username']}")
@@ -459,10 +467,7 @@ async def update_user(username: str, request: UpdateUserRequest, user: Dict = De
         return {"message": f"User '{username}' updated successfully"}
 
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
 @app.delete("/api/users/{username}", tags=["User Management"])
@@ -472,8 +477,7 @@ async def delete_user(username: str, user: Dict = Depends(get_verified_user)):
     """
     if user["role"] != "admin":
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin permission required"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Admin permission required"
         )
 
     try:
@@ -482,7 +486,7 @@ async def delete_user(username: str, user: Dict = Depends(get_verified_user)):
         if not success:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"User '{username}' not found"
+                detail=f"User '{username}' not found",
             )
 
         log_info(f"User deleted: {username} by {user['username']}")
@@ -490,14 +494,13 @@ async def delete_user(username: str, user: Dict = Depends(get_verified_user)):
         return {"message": f"User '{username}' deleted successfully"}
 
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
 @app.post("/api/users/change-password", tags=["User Management"])
-async def change_password(request: ChangePasswordRequest, user: Dict = Depends(get_verified_user)):
+async def change_password(
+    request: ChangePasswordRequest, user: Dict = Depends(get_verified_user)
+):
     """
     Change password
     """
@@ -505,18 +508,14 @@ async def change_password(request: ChangePasswordRequest, user: Dict = Depends(g
         success = user_manager.change_password(
             username=user["username"],
             old_password=request.old_password,
-            new_password=request.new_password
+            new_password=request.new_password,
         )
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
     if not success:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Incorrect old password"
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Incorrect old password"
         )
 
     log_info(f"Password changed: {user['username']}")
@@ -528,11 +527,10 @@ async def change_password(request: ChangePasswordRequest, user: Dict = Depends(g
 # Agent proxy endpoints
 # ============================================================
 
+
 @app.post("/api/agent/{agent_name}", tags=["Agent"])
 async def call_agent(
-    agent_name: str,
-    request: AgentRequest,
-    user: Dict = Depends(get_verified_user)
+    agent_name: str, request: AgentRequest, user: Dict = Depends(get_verified_user)
 ):
     """
     Call an agent (authentication required)
@@ -556,7 +554,7 @@ async def call_agent(
     if agent_name not in AGENTS:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Agent '{agent_name}' not found. Available agents: {list(AGENTS.keys())}"
+            detail=f"Agent '{agent_name}' not found. Available agents: {list(AGENTS.keys())}",
         )
 
     # Permission check
@@ -566,14 +564,21 @@ async def call_agent(
     if role == "viewer" and agent_name not in ["sa1", "sa5", "sa6"]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Role 'viewer' cannot access agent '{agent_name}'. Allowed agents: sa1, sa5, sa6"
+            detail=f"Role 'viewer' cannot access agent '{agent_name}'. Allowed agents: sa1, sa5, sa6",
         )
 
     # operator: can execute scans (can also access SA2, SA4, SA8)
-    if role == "operator" and agent_name not in ["sa1", "sa2", "sa4", "sa5", "sa6", "sa8"]:
+    if role == "operator" and agent_name not in [
+        "sa1",
+        "sa2",
+        "sa4",
+        "sa5",
+        "sa6",
+        "sa8",
+    ]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Role 'operator' cannot access agent '{agent_name}'. Allowed agents: sa1, sa2, sa4, sa5, sa6, sa8"
+            detail=f"Role 'operator' cannot access agent '{agent_name}'. Allowed agents: sa1, sa2, sa4, sa5, sa6, sa8",
         )
 
     # Forward request to agent (A2A protocol compliant)
@@ -614,13 +619,14 @@ async def call_agent(
         log_info(f"Agent call failed: {agent_name} - {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Agent '{agent_name}' is not available: {str(e)}"
+            detail=f"Agent '{agent_name}' is not available: {str(e)}",
         )
 
 
 # ============================================================
 # System information endpoints
 # ============================================================
+
 
 @app.get("/api/health", tags=["System"])
 async def health_check():
@@ -637,8 +643,7 @@ async def health_check_detail(user: Dict = Depends(get_verified_user)):
     """Detailed health check (admin only: checks DB connection, disk space, agent responsiveness)"""
     if user["role"] != "admin":
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin permission required"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Admin permission required"
         )
 
     import shutil
@@ -653,6 +658,7 @@ async def health_check_detail(user: Dict = Depends(get_verified_user)):
     # DB connection check
     try:
         import sqlite3
+
         db_path = user_manager.db_path
         with sqlite3.connect(db_path, timeout=5) as conn:
             conn.execute("SELECT 1")
@@ -664,7 +670,7 @@ async def health_check_detail(user: Dict = Depends(get_verified_user)):
     # Disk space check
     try:
         disk_usage = shutil.disk_usage(".")
-        free_gb = disk_usage.free / (1024 ** 3)
+        free_gb = disk_usage.free / (1024**3)
         health["checks"]["disk_free_gb"] = round(free_gb, 2)
         if free_gb < 1.0:
             health["status"] = "degraded"
@@ -694,8 +700,7 @@ async def get_metrics(user: Dict = Depends(get_verified_user)):
     """Get system metrics (admin only)"""
     if user["role"] != "admin":
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin permission required"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Admin permission required"
         )
 
     metrics = {
@@ -746,36 +751,30 @@ async def list_agents(user: Dict = Depends(get_verified_user)):
             response = requests.get(f"{url}/.well-known/agent-card.json", timeout=5)
             if response.status_code == 200:
                 info = response.json()
-                agents_info.append({
-                    "name": name,
-                    "url": url,
-                    "status": "online",
-                    "description": info.get("description", "")
-                })
+                agents_info.append(
+                    {
+                        "name": name,
+                        "url": url,
+                        "status": "online",
+                        "description": info.get("description", ""),
+                    }
+                )
             else:
-                agents_info.append({
-                    "name": name,
-                    "url": url,
-                    "status": "offline",
-                    "description": ""
-                })
+                agents_info.append(
+                    {"name": name, "url": url, "status": "offline", "description": ""}
+                )
         except requests.RequestException:
-            agents_info.append({
-                "name": name,
-                "url": url,
-                "status": "offline",
-                "description": ""
-            })
+            agents_info.append(
+                {"name": name, "url": url, "status": "offline", "description": ""}
+            )
 
-    return {
-        "agents": agents_info,
-        "user_role": user["role"]
-    }
+    return {"agents": agents_info, "user_role": user["role"]}
 
 
 # ============================================================
 # Audit log endpoints (admin only)
 # ============================================================
+
 
 @app.get("/api/audit-logs", tags=["Audit Logs"])
 async def get_audit_logs(
@@ -786,7 +785,7 @@ async def get_audit_logs(
     result: Optional[str] = None,
     limit: int = 100,
     offset: int = 0,
-    user: Dict = Depends(get_verified_user)
+    user: Dict = Depends(get_verified_user),
 ):
     """
     Get audit logs (admin only)
@@ -807,12 +806,11 @@ async def get_audit_logs(
             username=user["username"],
             user_role=user["role"],
             action="view_audit_logs",
-            allowed=False
+            allowed=False,
         )
 
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin permission required"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Admin permission required"
         )
 
     # Audit log: audit log viewing
@@ -826,8 +824,8 @@ async def get_audit_logs(
             "start_date": start_date,
             "end_date": end_date,
             "username_filter": username,
-            "action_type_filter": action_type
-        }
+            "action_type_filter": action_type,
+        },
     )
     audit_logger.log(entry)
 
@@ -839,22 +837,17 @@ async def get_audit_logs(
         action_type=action_type,
         result=result,
         limit=limit,
-        offset=offset
+        offset=offset,
     )
 
-    return {
-        "logs": logs,
-        "count": len(logs),
-        "limit": limit,
-        "offset": offset
-    }
+    return {"logs": logs, "count": len(logs), "limit": limit, "offset": offset}
 
 
 @app.get("/api/audit-logs/statistics", tags=["Audit Logs"])
 async def get_audit_statistics(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
-    user: Dict = Depends(get_verified_user)
+    user: Dict = Depends(get_verified_user),
 ):
     """
     Get audit log statistics (admin only)
@@ -869,20 +862,16 @@ async def get_audit_statistics(
             username=user["username"],
             user_role=user["role"],
             action="view_audit_statistics",
-            allowed=False
+            allowed=False,
         )
 
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin permission required"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Admin permission required"
         )
 
     # Get statistics
     audit_logger = get_audit_logger()
-    statistics = audit_logger.get_statistics(
-        start_date=start_date,
-        end_date=end_date
-    )
+    statistics = audit_logger.get_statistics(start_date=start_date, end_date=end_date)
 
     return statistics
 
@@ -891,7 +880,7 @@ async def get_audit_statistics(
 async def export_audit_logs(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
-    user: Dict = Depends(get_verified_user)
+    user: Dict = Depends(get_verified_user),
 ):
     """
     Export audit logs in CSV format (admin only)
@@ -906,12 +895,11 @@ async def export_audit_logs(
             username=user["username"],
             user_role=user["role"],
             action="export_audit_logs",
-            allowed=False
+            allowed=False,
         )
 
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin permission required"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Admin permission required"
         )
 
     # Audit log: export
@@ -921,12 +909,13 @@ async def export_audit_logs(
         result=AuditResult.SUCCESS,
         username=user["username"],
         user_role=user["role"],
-        details={"start_date": start_date, "end_date": end_date}
+        details={"start_date": start_date, "end_date": end_date},
     )
     audit_logger.log(entry)
 
     # Export
     import tempfile
+
     from fastapi.responses import FileResponse
     from starlette.background import BackgroundTask
 
@@ -952,9 +941,4 @@ if __name__ == "__main__":
     log_info("Swagger UI: http://localhost:8000/docs")
     log_info("ReDoc: http://localhost:8000/redoc")
 
-    uvicorn.run(
-        app,
-        host="0.0.0.0",
-        port=8000,
-        log_level="info"
-    )
+    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="info")
