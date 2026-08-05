@@ -1,0 +1,268 @@
+version: "3.8"
+
+services:
+  sb7_agent:
+    build: .
+    container_name: sb7_agent
+    command: python sub7_agent.py
+    ports:
+      - "9007:9007"
+    volumes:
+      - ./reports:/app/reports
+      - audit_logs:/app/audit_logs
+    env_file: .env
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:9007/.well-known/agent-card.json', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  sb3_agent:
+    build: .
+    container_name: sb3_agent
+    command: python sub3_agent.py
+    ports:
+      - "9003:9003"
+    volumes:
+      - audit_logs:/app/audit_logs
+    env_file: .env
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:9003/.well-known/agent-card.json', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      sb7_agent:
+        condition: service_healthy
+
+  sb8_agent:
+    build: .
+    container_name: sb8_agent
+    command: python sub8_agent.py
+    ports:
+      - "9008:9008"
+    volumes:
+      - audit_logs:/app/audit_logs
+    env_file: .env
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:9008/.well-known/agent-card.json', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      sb7_agent:
+        condition: service_healthy
+
+  sb5_agent:
+    build: .
+    container_name: sb5_agent
+    command: python sub5_agent.py
+    ports:
+      - "9006:9006"
+    volumes:
+      - ./zt_state:/app/zt_state
+      - audit_logs:/app/audit_logs
+    env_file: .env
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:9006/.well-known/agent-card.json', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  sb1_agent:
+    build: .
+    container_name: sb1_agent
+    command: python sub1_agent.py
+    ports:
+      - "9001:9001"
+    volumes:
+      - audit_logs:/app/audit_logs
+    env_file: .env
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:9001/.well-known/agent-card.json', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      sb3_agent:
+        condition: service_healthy
+
+  sb2_agent:
+    build: .
+    container_name: sb2_agent
+    command: python sub2_agent.py
+    ports:
+      - "9002:9002"
+    volumes:
+      - audit_logs:/app/audit_logs
+    env_file: .env
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:9002/.well-known/agent-card.json', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      sb3_agent:
+        condition: service_healthy
+      sb8_agent:
+        condition: service_healthy
+
+  sb4_agent:
+    build: .
+    container_name: sb4_agent
+    command: python sub4_agent.py
+    ports:
+      - "9004:9004"
+    volumes:
+      - audit_logs:/app/audit_logs
+    env_file: .env
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:9004/.well-known/agent-card.json', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      sb3_agent:
+        condition: service_healthy
+      sb8_agent:
+        condition: service_healthy
+
+  sb6_agent:
+    build: .
+    container_name: sb6_agent
+    command: python sub6_agent.py
+    ports:
+      - "9005:9005"
+    volumes:
+      - ./threat_intelligence:/app/threat_intelligence
+      - audit_logs:/app/audit_logs
+    env_file: .env
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:9005/.well-known/agent-card.json', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      sb3_agent:
+        condition: service_healthy
+      sb8_agent:
+        condition: service_healthy
+
+  main_agent:
+    build: .
+    container_name: main_agent
+    command: python main_agent.py
+    ports:
+      - "9000:9000"
+    volumes:
+      - ./reports:/app/reports
+      - audit_logs:/app/audit_logs
+      - ./logs:/app/logs
+    env_file: .env
+    environment:
+      - INTERACTIVE_MODE=false
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:9000/.well-known/agent-card.json', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      sb1_agent:
+        condition: service_healthy
+      sb2_agent:
+        condition: service_healthy
+      sb3_agent:
+        condition: service_healthy
+      sb4_agent:
+        condition: service_healthy
+      sb5_agent:
+        condition: service_healthy
+      sb6_agent:
+        condition: service_healthy
+      sb7_agent:
+        condition: service_healthy
+      sb8_agent:
+        condition: service_healthy
+
+  api_gateway:
+    build: .
+    container_name: api_gateway
+    command: python api_gateway.py
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - audit_logs:/app/audit_logs
+    env_file: .env
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.25"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/api/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      main_agent:
+        condition: service_healthy
+
+volumes:
+  audit_logs:
+    driver: local

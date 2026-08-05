@@ -1,0 +1,77 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Data / Database
+data/
+*.db
+
+# Reports (auto-generated)
+reports/
+
+# Audit logs
+audit_logs/
+
+# Cache
+threat_intelligence/cache/
+*.cache
+
+# Pytest
+.pytest_cache/
+htmlcov/
+.coverage
+
+# Distribution
+dist/
+build/
+*.egg-info/
+
+# Credentials
+data/initial_credentials.txt
+
+# Local agent/editor settings (may contain API keys)
+.claude/
+CLAUDE.md.bak
+
+# MITRE ATT&CK STIX bundle (~44MB, auto-downloaded on first SA6 run)
+# See README.md "MITRE ATT&CK data" for how to fetch it.
+threat_intelligence/attack_data/enterprise-attack.json
+threat_intelligence/attack_data/*.backup_*
+threat_intelligence/attack_data/mitre_attack_index.db
+threat_intelligence/attack_data/last_updated.txt
+
+# Auto-generated runtime state
+threat_intelligence/risky_ports_history/
+zt_state/*.jsonl
+zt_state/zt_shared_state.json
+zt_state/.zt_lock
+
+# Reproducibility: keep curated reference outputs, ignore new runs
+!reference_results/

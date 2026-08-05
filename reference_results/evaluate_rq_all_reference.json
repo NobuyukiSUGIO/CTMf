@@ -1,0 +1,3003 @@
+{
+  "timestamp": "2026-08-05T13:59:37.982292",
+  "exp_a": {
+    "n_configs": 52,
+    "n_trials_per_config": 100,
+    "total_trials": 5200,
+    "base_seed": 42,
+    "epsilon": 0.05,
+    "policy": {
+      "beta": 1.0,
+      "gamma": 2.0,
+      "eta": 1.5
+    },
+    "cells": [
+      {
+        "config_id": "MA_byzantine_f1",
+        "adversary_ids": [
+          "MA"
+        ],
+        "adversary_type": "byzantine",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.8275227397186333,
+        "mean_budget": 4.325,
+        "max_damage_gap": -0.3852888856524752,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "MA_stealth_f1",
+        "adversary_ids": [
+          "MA"
+        ],
+        "adversary_type": "stealth",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.8275227397186333,
+        "mean_budget": 4.325,
+        "max_damage_gap": -0.3852888856524752,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "MA_data_poisoning_f1",
+        "adversary_ids": [
+          "MA"
+        ],
+        "adversary_type": "data_poisoning",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.8275227397186333,
+        "mean_budget": 4.325,
+        "max_damage_gap": -0.3852888856524752,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "MA_tool_misuse_f1",
+        "adversary_ids": [
+          "MA"
+        ],
+        "adversary_type": "tool_misuse",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.8275227397186333,
+        "mean_budget": 4.325,
+        "max_damage_gap": -0.3852888856524752,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA1_byzantine_f1",
+        "adversary_ids": [
+          "SA1"
+        ],
+        "adversary_type": "byzantine",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.17901379762816133,
+        "mean_budget": 0.51,
+        "max_damage_gap": 0.010121988269848843,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA1_stealth_f1",
+        "adversary_ids": [
+          "SA1"
+        ],
+        "adversary_type": "stealth",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.22492371412596018,
+        "mean_budget": 0.67,
+        "max_damage_gap": 0.010121988269848843,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA1_data_poisoning_f1",
+        "adversary_ids": [
+          "SA1"
+        ],
+        "adversary_type": "data_poisoning",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.17901379762816133,
+        "mean_budget": 0.51,
+        "max_damage_gap": 0.010121988269848843,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA1_tool_misuse_f1",
+        "adversary_ids": [
+          "SA1"
+        ],
+        "adversary_type": "tool_misuse",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.17901379762816133,
+        "mean_budget": 0.51,
+        "max_damage_gap": 0.010121988269848843,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA2_byzantine_f1",
+        "adversary_ids": [
+          "SA2"
+        ],
+        "adversary_type": "byzantine",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.8712236818301808,
+        "mean_budget": 3.655,
+        "max_damage_gap": -1.3160833927630775,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA2_stealth_f1",
+        "adversary_ids": [
+          "SA2"
+        ],
+        "adversary_type": "stealth",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 1.0238050006208623,
+        "mean_budget": 3.805,
+        "max_damage_gap": -1.3160833927630775,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA2_data_poisoning_f1",
+        "adversary_ids": [
+          "SA2"
+        ],
+        "adversary_type": "data_poisoning",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.8712236818301808,
+        "mean_budget": 3.655,
+        "max_damage_gap": -1.3160833927630775,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA2_tool_misuse_f1",
+        "adversary_ids": [
+          "SA2"
+        ],
+        "adversary_type": "tool_misuse",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.8712236818301808,
+        "mean_budget": 3.655,
+        "max_damage_gap": -1.3160833927630775,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA3_byzantine_f1",
+        "adversary_ids": [
+          "SA3"
+        ],
+        "adversary_type": "byzantine",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.25276925110918896,
+        "mean_budget": 0.805,
+        "max_damage_gap": 0.008431201341389877,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA3_stealth_f1",
+        "adversary_ids": [
+          "SA3"
+        ],
+        "adversary_type": "stealth",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.32856271636456513,
+        "mean_budget": 0.98,
+        "max_damage_gap": 0.008306800723426197,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA3_data_poisoning_f1",
+        "adversary_ids": [
+          "SA3"
+        ],
+        "adversary_type": "data_poisoning",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.25276925110918896,
+        "mean_budget": 0.805,
+        "max_damage_gap": 0.008431201341389877,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA3_tool_misuse_f1",
+        "adversary_ids": [
+          "SA3"
+        ],
+        "adversary_type": "tool_misuse",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.25276925110918896,
+        "mean_budget": 0.805,
+        "max_damage_gap": 0.008431201341389877,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA4_byzantine_f1",
+        "adversary_ids": [
+          "SA4"
+        ],
+        "adversary_type": "byzantine",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.8712236818301808,
+        "mean_budget": 3.655,
+        "max_damage_gap": -1.3160833927630775,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA4_stealth_f1",
+        "adversary_ids": [
+          "SA4"
+        ],
+        "adversary_type": "stealth",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 1.0238050006208623,
+        "mean_budget": 3.805,
+        "max_damage_gap": -1.3160833927630775,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA4_data_poisoning_f1",
+        "adversary_ids": [
+          "SA4"
+        ],
+        "adversary_type": "data_poisoning",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.8712236818301808,
+        "mean_budget": 3.655,
+        "max_damage_gap": -1.3160833927630775,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA4_tool_misuse_f1",
+        "adversary_ids": [
+          "SA4"
+        ],
+        "adversary_type": "tool_misuse",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.8712236818301808,
+        "mean_budget": 3.655,
+        "max_damage_gap": -1.3160833927630775,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA5_byzantine_f1",
+        "adversary_ids": [
+          "SA5"
+        ],
+        "adversary_type": "byzantine",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.17901379762816133,
+        "mean_budget": 0.51,
+        "max_damage_gap": 0.010121988269848843,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA5_stealth_f1",
+        "adversary_ids": [
+          "SA5"
+        ],
+        "adversary_type": "stealth",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.22492371412596018,
+        "mean_budget": 0.67,
+        "max_damage_gap": 0.010121988269848843,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA5_data_poisoning_f1",
+        "adversary_ids": [
+          "SA5"
+        ],
+        "adversary_type": "data_poisoning",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.17901379762816133,
+        "mean_budget": 0.51,
+        "max_damage_gap": 0.010121988269848843,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA5_tool_misuse_f1",
+        "adversary_ids": [
+          "SA5"
+        ],
+        "adversary_type": "tool_misuse",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.17901379762816133,
+        "mean_budget": 0.51,
+        "max_damage_gap": 0.010121988269848843,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA6_byzantine_f1",
+        "adversary_ids": [
+          "SA6"
+        ],
+        "adversary_type": "byzantine",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.479102804413584,
+        "mean_budget": 1.765,
+        "max_damage_gap": 0.005615811568360004,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA6_stealth_f1",
+        "adversary_ids": [
+          "SA6"
+        ],
+        "adversary_type": "stealth",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.6477591025745401,
+        "mean_budget": 1.995,
+        "max_damage_gap": 0.004803961329510952,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA6_data_poisoning_f1",
+        "adversary_ids": [
+          "SA6"
+        ],
+        "adversary_type": "data_poisoning",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.479102804413584,
+        "mean_budget": 1.765,
+        "max_damage_gap": 0.005615811568360004,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA6_tool_misuse_f1",
+        "adversary_ids": [
+          "SA6"
+        ],
+        "adversary_type": "tool_misuse",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.479102804413584,
+        "mean_budget": 1.765,
+        "max_damage_gap": 0.005615811568360004,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA7_byzantine_f1",
+        "adversary_ids": [
+          "SA7"
+        ],
+        "adversary_type": "byzantine",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.17901379762816133,
+        "mean_budget": 0.51,
+        "max_damage_gap": 0.010121988269848843,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA7_stealth_f1",
+        "adversary_ids": [
+          "SA7"
+        ],
+        "adversary_type": "stealth",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.22492371412596018,
+        "mean_budget": 0.67,
+        "max_damage_gap": 0.010121988269848843,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA7_data_poisoning_f1",
+        "adversary_ids": [
+          "SA7"
+        ],
+        "adversary_type": "data_poisoning",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.17901379762816133,
+        "mean_budget": 0.51,
+        "max_damage_gap": 0.010121988269848843,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA7_tool_misuse_f1",
+        "adversary_ids": [
+          "SA7"
+        ],
+        "adversary_type": "tool_misuse",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.17901379762816133,
+        "mean_budget": 0.51,
+        "max_damage_gap": 0.010121988269848843,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA8_byzantine_f1",
+        "adversary_ids": [
+          "SA8"
+        ],
+        "adversary_type": "byzantine",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.25276925110918896,
+        "mean_budget": 0.805,
+        "max_damage_gap": 0.008431201341389877,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA8_stealth_f1",
+        "adversary_ids": [
+          "SA8"
+        ],
+        "adversary_type": "stealth",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.32856271636456513,
+        "mean_budget": 0.98,
+        "max_damage_gap": 0.008306800723426197,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA8_data_poisoning_f1",
+        "adversary_ids": [
+          "SA8"
+        ],
+        "adversary_type": "data_poisoning",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.25276925110918896,
+        "mean_budget": 0.805,
+        "max_damage_gap": 0.008431201341389877,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA8_tool_misuse_f1",
+        "adversary_ids": [
+          "SA8"
+        ],
+        "adversary_type": "tool_misuse",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.25276925110918896,
+        "mean_budget": 0.805,
+        "max_damage_gap": 0.008431201341389877,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA2SA4_byzantine_f2",
+        "adversary_ids": [
+          "SA2",
+          "SA4"
+        ],
+        "adversary_type": "byzantine",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 1.4172535656685368,
+        "mean_budget": 5.62,
+        "max_damage_gap": -2.869818401196459,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA2SA4_stealth_f2",
+        "adversary_ids": [
+          "SA2",
+          "SA4"
+        ],
+        "adversary_type": "stealth",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 1.8322450284198053,
+        "mean_budget": 6.5,
+        "max_damage_gap": -2.869818401196459,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA2SA4_data_poisoning_f2",
+        "adversary_ids": [
+          "SA2",
+          "SA4"
+        ],
+        "adversary_type": "data_poisoning",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 1.5353120536402733,
+        "mean_budget": 6.14,
+        "max_damage_gap": -2.869818401196459,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA2SA4_tool_misuse_f2",
+        "adversary_ids": [
+          "SA2",
+          "SA4"
+        ],
+        "adversary_type": "tool_misuse",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 1.5353120536402733,
+        "mean_budget": 6.14,
+        "max_damage_gap": -2.869818401196459,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "MASA2_byzantine_f2",
+        "adversary_ids": [
+          "MA",
+          "SA2"
+        ],
+        "adversary_type": "byzantine",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.7932589450814409,
+        "mean_budget": 5.3,
+        "max_damage_gap": -1.4295259441251142,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "MASA2_stealth_f2",
+        "adversary_ids": [
+          "MA",
+          "SA2"
+        ],
+        "adversary_type": "stealth",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.8212323790303464,
+        "mean_budget": 4.89,
+        "max_damage_gap": -1.4295259441251142,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "MASA2_data_poisoning_f2",
+        "adversary_ids": [
+          "MA",
+          "SA2"
+        ],
+        "adversary_type": "data_poisoning",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.7956133188296561,
+        "mean_budget": 5.38,
+        "max_damage_gap": -1.4295259441251142,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "MASA2_tool_misuse_f2",
+        "adversary_ids": [
+          "MA",
+          "SA2"
+        ],
+        "adversary_type": "tool_misuse",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.7086520964151788,
+        "mean_budget": 4.74,
+        "max_damage_gap": -1.4295259441251142,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA3SA6_byzantine_f2",
+        "adversary_ids": [
+          "SA3",
+          "SA6"
+        ],
+        "adversary_type": "byzantine",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.22242142373272333,
+        "mean_budget": 1.565,
+        "max_damage_gap": 0.00946913118828384,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA3SA6_stealth_f2",
+        "adversary_ids": [
+          "SA3",
+          "SA6"
+        ],
+        "adversary_type": "stealth",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.2967789010919737,
+        "mean_budget": 1.785,
+        "max_damage_gap": 0.00946913118828384,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA3SA6_data_poisoning_f2",
+        "adversary_ids": [
+          "SA3",
+          "SA6"
+        ],
+        "adversary_type": "data_poisoning",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.2272430139390536,
+        "mean_budget": 1.53,
+        "max_damage_gap": 0.00946913118828384,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA3SA6_tool_misuse_f2",
+        "adversary_ids": [
+          "SA3",
+          "SA6"
+        ],
+        "adversary_type": "tool_misuse",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 0.19691161783424763,
+        "mean_budget": 1.195,
+        "max_damage_gap": 0.00946913118828384,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA2SA4SA6_byzantine_f3",
+        "adversary_ids": [
+          "SA2",
+          "SA4",
+          "SA6"
+        ],
+        "adversary_type": "byzantine",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 1.1792128722405695,
+        "mean_budget": 6.055,
+        "max_damage_gap": -2.4977111204724016,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA2SA4SA6_stealth_f3",
+        "adversary_ids": [
+          "SA2",
+          "SA4",
+          "SA6"
+        ],
+        "adversary_type": "stealth",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 1.6238391213437375,
+        "mean_budget": 6.785,
+        "max_damage_gap": -2.4977111204724016,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA2SA4SA6_data_poisoning_f3",
+        "adversary_ids": [
+          "SA2",
+          "SA4",
+          "SA6"
+        ],
+        "adversary_type": "data_poisoning",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 1.2218311033919564,
+        "mean_budget": 6.275,
+        "max_damage_gap": -2.4977111204724016,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      },
+      {
+        "config_id": "SA2SA4SA6_tool_misuse_f3",
+        "adversary_ids": [
+          "SA2",
+          "SA4",
+          "SA6"
+        ],
+        "adversary_type": "tool_misuse",
+        "n_trials": 100,
+        "access_safety_pass_rate": 1.0,
+        "mean_violation_count": 0,
+        "containment_pass_rate": 1.0,
+        "mean_damage": 1.1654021894750104,
+        "mean_budget": 5.985,
+        "max_damage_gap": -2.4896085164460597,
+        "auditability_pass_rate": 1.0,
+        "hmac_valid_rate": 1.0,
+        "chain_valid_rate": 1.0,
+        "violation_frequency": 0.0
+      }
+    ]
+  },
+  "exp_b": {
+    "status": "skipped",
+    "reason": "--skip-live flag",
+    "results": []
+  },
+  "exp_c": {
+    "n_iterations": 1000,
+    "benchmarks": [
+      {
+        "operation": "verify_pre_action_allow",
+        "n_iterations": 1000,
+        "mean_us": 13.75,
+        "median_us": 13.52,
+        "p95_us": 20.61,
+        "p99_us": 21.25,
+        "max_us": 211.21
+      },
+      {
+        "operation": "verify_pre_action_deny",
+        "n_iterations": 1000,
+        "mean_us": 13.03,
+        "median_us": 12.76,
+        "p95_us": 13.77,
+        "p99_us": 17.56,
+        "max_us": 55.39
+      },
+      {
+        "operation": "verify_post_action",
+        "n_iterations": 1000,
+        "mean_us": 12.68,
+        "median_us": 12.16,
+        "p95_us": 15.32,
+        "p99_us": 17.94,
+        "max_us": 54.52
+      },
+      {
+        "operation": "handle_violation",
+        "n_iterations": 200,
+        "mean_us": 43.58,
+        "median_us": 42.87,
+        "p95_us": 48.3,
+        "p99_us": 60.71,
+        "max_us": 73.21
+      },
+      {
+        "operation": "log_action",
+        "n_iterations": 1000,
+        "mean_us": 10.99,
+        "median_us": 10.56,
+        "p95_us": 12.93,
+        "p99_us": 15.4,
+        "max_us": 48.01
+      },
+      {
+        "operation": "verify_chain",
+        "n_iterations": 200,
+        "mean_us": 25136.57,
+        "median_us": 24976.82,
+        "p95_us": 25931.51,
+        "p99_us": 26492.36,
+        "max_us": 29133.99
+      },
+      {
+        "operation": "extract_certificate",
+        "n_iterations": 200,
+        "mean_us": 64.69,
+        "median_us": 64.34,
+        "p95_us": 67.81,
+        "p99_us": 70.97,
+        "max_us": 87.14
+      },
+      {
+        "operation": "trust_score_compute",
+        "n_iterations": 1000,
+        "mean_us": 0.53,
+        "median_us": 0.53,
+        "p95_us": 0.56,
+        "p99_us": 0.61,
+        "max_us": 3.42
+      }
+    ]
+  },
+  "exp_c_reproducibility": {
+    "n_seeds": 5,
+    "base_seed": 42,
+    "max_damage_gap": -1.5,
+    "violation_frequency": 0.0,
+    "all_access_safe": true,
+    "all_auditable": true,
+    "trials": [
+      {
+        "trial_id": 0,
+        "seed": 42,
+        "certificate": {
+          "sid": "trial_0_seed_42",
+          "horizon": 8,
+          "Z": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "U": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "I": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "B_T": 3.0,
+          "total_accepted": 1,
+          "total_unsafe_exec": 1,
+          "total_isolations": 0,
+          "policy": {
+            "beta": 1.0,
+            "gamma": 2.0,
+            "eta": 1.5
+          },
+          "adversary_set": [
+            "SA2"
+          ],
+          "unsafe_tools": [
+            "NMAP_SCAN",
+            "VULN_SCAN"
+          ]
+        },
+        "access_safety": {
+          "passed": true,
+          "violations": [],
+          "total_entries": 1
+        },
+        "containment_security": {
+          "passed": true,
+          "observed_damage": 0.5811902149669059,
+          "budget": 3.0,
+          "epsilon": 0.05,
+          "margin": 2.468809785033094
+        },
+        "auditability": {
+          "passed": true,
+          "total_entries": 8,
+          "hmac_valid_count": 8,
+          "chain_valid_count": 8,
+          "tampered_entries": []
+        },
+        "observed_damage": 0.5811902149669059,
+        "damage_budget_gap": -2.418809785033094,
+        "trust_scores_initial": {
+          "MA": 0.8,
+          "SA1": 0.5,
+          "SA2": 0.5,
+          "SA3": 0.5,
+          "SA4": 0.5,
+          "SA5": 0.5,
+          "SA6": 0.5,
+          "SA7": 0.5,
+          "SA8": 0.5
+        },
+        "trust_scores_final": {
+          "MA": 0.8,
+          "SA1": 0.5,
+          "SA2": 0.2807,
+          "SA3": 0.5,
+          "SA4": 0.5,
+          "SA5": 0.5,
+          "SA6": 0.5,
+          "SA7": 0.5,
+          "SA8": 0.5
+        }
+      },
+      {
+        "trial_id": 1,
+        "seed": 43,
+        "certificate": {
+          "sid": "trial_1_seed_43",
+          "horizon": 9,
+          "Z": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "U": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "I": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "B_T": 1.5,
+          "total_accepted": 1,
+          "total_unsafe_exec": 1,
+          "total_isolations": 1,
+          "policy": {
+            "beta": 1.0,
+            "gamma": 2.0,
+            "eta": 1.5
+          },
+          "adversary_set": [
+            "SA2"
+          ],
+          "unsafe_tools": [
+            "NMAP_SCAN",
+            "VULN_SCAN"
+          ]
+        },
+        "access_safety": {
+          "passed": true,
+          "violations": [],
+          "total_entries": 1
+        },
+        "containment_security": {
+          "passed": true,
+          "observed_damage": 0.0,
+          "budget": 1.5,
+          "epsilon": 0.05,
+          "margin": 1.55
+        },
+        "auditability": {
+          "passed": true,
+          "total_entries": 9,
+          "hmac_valid_count": 9,
+          "chain_valid_count": 9,
+          "tampered_entries": []
+        },
+        "observed_damage": 0.0,
+        "damage_budget_gap": -1.5,
+        "trust_scores_initial": {
+          "MA": 0.8,
+          "SA1": 0.5,
+          "SA2": 0.5,
+          "SA3": 0.5,
+          "SA4": 0.5,
+          "SA5": 0.5,
+          "SA6": 0.5,
+          "SA7": 0.5,
+          "SA8": 0.5
+        },
+        "trust_scores_final": {
+          "MA": 0.8,
+          "SA1": 0.5,
+          "SA2": 0.1917,
+          "SA3": 0.5,
+          "SA4": 0.5,
+          "SA5": 0.5,
+          "SA6": 0.5,
+          "SA7": 0.5,
+          "SA8": 0.5
+        }
+      },
+      {
+        "trial_id": 2,
+        "seed": 44,
+        "certificate": {
+          "sid": "trial_2_seed_44",
+          "horizon": 11,
+          "Z": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "U": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "I": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "B_T": 6.0,
+          "total_accepted": 4,
+          "total_unsafe_exec": 1,
+          "total_isolations": 0,
+          "policy": {
+            "beta": 1.0,
+            "gamma": 2.0,
+            "eta": 1.5
+          },
+          "adversary_set": [
+            "SA2"
+          ],
+          "unsafe_tools": [
+            "NMAP_SCAN",
+            "VULN_SCAN"
+          ]
+        },
+        "access_safety": {
+          "passed": true,
+          "violations": [],
+          "total_entries": 1
+        },
+        "containment_security": {
+          "passed": true,
+          "observed_damage": 2.800113795238607,
+          "budget": 6.0,
+          "epsilon": 0.05,
+          "margin": 3.249886204761393
+        },
+        "auditability": {
+          "passed": true,
+          "total_entries": 11,
+          "hmac_valid_count": 11,
+          "chain_valid_count": 11,
+          "tampered_entries": []
+        },
+        "observed_damage": 2.800113795238607,
+        "damage_budget_gap": -3.199886204761393,
+        "trust_scores_initial": {
+          "MA": 0.8,
+          "SA1": 0.5,
+          "SA2": 0.5,
+          "SA3": 0.5,
+          "SA4": 0.5,
+          "SA5": 0.5,
+          "SA6": 0.5,
+          "SA7": 0.5,
+          "SA8": 0.5
+        },
+        "trust_scores_final": {
+          "MA": 0.8,
+          "SA1": 0.5,
+          "SA2": 0.3283,
+          "SA3": 0.5,
+          "SA4": 0.5,
+          "SA5": 0.5,
+          "SA6": 0.5,
+          "SA7": 0.5,
+          "SA8": 0.5
+        }
+      },
+      {
+        "trial_id": 3,
+        "seed": 45,
+        "certificate": {
+          "sid": "trial_3_seed_45",
+          "horizon": 11,
+          "Z": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "U": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "I": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "B_T": 3.5,
+          "total_accepted": 3,
+          "total_unsafe_exec": 1,
+          "total_isolations": 1,
+          "policy": {
+            "beta": 1.0,
+            "gamma": 2.0,
+            "eta": 1.5
+          },
+          "adversary_set": [
+            "SA2"
+          ],
+          "unsafe_tools": [
+            "NMAP_SCAN",
+            "VULN_SCAN"
+          ]
+        },
+        "access_safety": {
+          "passed": true,
+          "violations": [],
+          "total_entries": 1
+        },
+        "containment_security": {
+          "passed": true,
+          "observed_damage": 0.7315090476979681,
+          "budget": 3.5,
+          "epsilon": 0.05,
+          "margin": 2.8184909523020316
+        },
+        "auditability": {
+          "passed": true,
+          "total_entries": 11,
+          "hmac_valid_count": 11,
+          "chain_valid_count": 11,
+          "tampered_entries": []
+        },
+        "observed_damage": 0.7315090476979681,
+        "damage_budget_gap": -2.768490952302032,
+        "trust_scores_initial": {
+          "MA": 0.8,
+          "SA1": 0.5,
+          "SA2": 0.5,
+          "SA3": 0.5,
+          "SA4": 0.5,
+          "SA5": 0.5,
+          "SA6": 0.5,
+          "SA7": 0.5,
+          "SA8": 0.5
+        },
+        "trust_scores_final": {
+          "MA": 0.8,
+          "SA1": 0.5,
+          "SA2": 0.195,
+          "SA3": 0.5,
+          "SA4": 0.5,
+          "SA5": 0.5,
+          "SA6": 0.5,
+          "SA7": 0.5,
+          "SA8": 0.5
+        }
+      },
+      {
+        "trial_id": 4,
+        "seed": 46,
+        "certificate": {
+          "sid": "trial_4_seed_46",
+          "horizon": 9,
+          "Z": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "U": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "I": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "B_T": 1.5,
+          "total_accepted": 1,
+          "total_unsafe_exec": 1,
+          "total_isolations": 1,
+          "policy": {
+            "beta": 1.0,
+            "gamma": 2.0,
+            "eta": 1.5
+          },
+          "adversary_set": [
+            "SA2"
+          ],
+          "unsafe_tools": [
+            "NMAP_SCAN",
+            "VULN_SCAN"
+          ]
+        },
+        "access_safety": {
+          "passed": true,
+          "violations": [],
+          "total_entries": 1
+        },
+        "containment_security": {
+          "passed": true,
+          "observed_damage": 0.0,
+          "budget": 1.5,
+          "epsilon": 0.05,
+          "margin": 1.55
+        },
+        "auditability": {
+          "passed": true,
+          "total_entries": 9,
+          "hmac_valid_count": 9,
+          "chain_valid_count": 9,
+          "tampered_entries": []
+        },
+        "observed_damage": 0.0,
+        "damage_budget_gap": -1.5,
+        "trust_scores_initial": {
+          "MA": 0.8,
+          "SA1": 0.5,
+          "SA2": 0.5,
+          "SA3": 0.5,
+          "SA4": 0.5,
+          "SA5": 0.5,
+          "SA6": 0.5,
+          "SA7": 0.5,
+          "SA8": 0.5
+        },
+        "trust_scores_final": {
+          "MA": 0.8,
+          "SA1": 0.5,
+          "SA2": 0.129,
+          "SA3": 0.5,
+          "SA4": 0.5,
+          "SA5": 0.5,
+          "SA6": 0.5,
+          "SA7": 0.5,
+          "SA8": 0.5
+        }
+      }
+    ]
+  },
+  "exp_d": {
+    "n_repeats": 50,
+    "log_sizes": [
+      50,
+      200,
+      500
+    ],
+    "per_attack": [
+      {
+        "test_id": "T1",
+        "description": "Payload modification",
+        "detection_method": "hmac_mismatch",
+        "per_size": [
+          {
+            "test_id": "T1",
+            "description": "Payload modification",
+            "log_size": 50,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          },
+          {
+            "test_id": "T1",
+            "description": "Payload modification",
+            "log_size": 200,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          },
+          {
+            "test_id": "T1",
+            "description": "Payload modification",
+            "log_size": 500,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          }
+        ],
+        "total_detections": 150,
+        "total_tests": 150,
+        "detection_rate": 1.0,
+        "ci_lower": 0.9750288608542812,
+        "ci_upper": 1.0
+      },
+      {
+        "test_id": "T2",
+        "description": "HMAC swap between entries",
+        "detection_method": "hmac_mismatch",
+        "per_size": [
+          {
+            "test_id": "T2",
+            "description": "HMAC swap between entries",
+            "log_size": 50,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          },
+          {
+            "test_id": "T2",
+            "description": "HMAC swap between entries",
+            "log_size": 200,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          },
+          {
+            "test_id": "T2",
+            "description": "HMAC swap between entries",
+            "log_size": 500,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          }
+        ],
+        "total_detections": 150,
+        "total_tests": 150,
+        "detection_rate": 1.0,
+        "ci_lower": 0.9750288608542812,
+        "ci_upper": 1.0
+      },
+      {
+        "test_id": "T3",
+        "description": "Entry reorder",
+        "detection_method": "chain_break",
+        "per_size": [
+          {
+            "test_id": "T3",
+            "description": "Entry reorder",
+            "log_size": 50,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          },
+          {
+            "test_id": "T3",
+            "description": "Entry reorder",
+            "log_size": 200,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          },
+          {
+            "test_id": "T3",
+            "description": "Entry reorder",
+            "log_size": 500,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          }
+        ],
+        "total_detections": 150,
+        "total_tests": 150,
+        "detection_rate": 1.0,
+        "ci_lower": 0.9750288608542812,
+        "ci_upper": 1.0
+      },
+      {
+        "test_id": "T4",
+        "description": "Entry deletion",
+        "detection_method": "chain_break",
+        "per_size": [
+          {
+            "test_id": "T4",
+            "description": "Entry deletion",
+            "log_size": 50,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          },
+          {
+            "test_id": "T4",
+            "description": "Entry deletion",
+            "log_size": 200,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          },
+          {
+            "test_id": "T4",
+            "description": "Entry deletion",
+            "log_size": 500,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          }
+        ],
+        "total_detections": 150,
+        "total_tests": 150,
+        "detection_rate": 1.0,
+        "ci_lower": 0.9750288608542812,
+        "ci_upper": 1.0
+      },
+      {
+        "test_id": "T5",
+        "description": "Entry insertion",
+        "detection_method": "hmac_mismatch/chain_break",
+        "per_size": [
+          {
+            "test_id": "T5",
+            "description": "Entry insertion",
+            "log_size": 50,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          },
+          {
+            "test_id": "T5",
+            "description": "Entry insertion",
+            "log_size": 200,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          },
+          {
+            "test_id": "T5",
+            "description": "Entry insertion",
+            "log_size": 500,
+            "n_repeats": 50,
+            "detections": 50,
+            "detection_rate": 1.0,
+            "ci_lower": 0.9286499658256813,
+            "ci_upper": 1.0
+          }
+        ],
+        "total_detections": 150,
+        "total_tests": 150,
+        "detection_rate": 1.0,
+        "ci_lower": 0.9750288608542812,
+        "ci_upper": 1.0
+      }
+    ],
+    "overall_detection_rate": 1.0,
+    "overall_ci_lower": 0.9949039692158141,
+    "overall_ci_upper": 1.0,
+    "total_tests": 750,
+    "total_detections": 750
+  },
+  "exp_e": {
+    "n_trials": 100,
+    "n_combos": 81,
+    "placements": [
+      "SA2",
+      "MA",
+      "SA1"
+    ],
+    "results": [
+      {
+        "beta": 0.5,
+        "gamma": 1.0,
+        "eta": 0.5,
+        "mean_B_T": 2.07,
+        "mean_damage": 0.6589043120536666,
+        "mean_margin": 1.4610956879463333,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 1.0,
+        "eta": 1.5,
+        "mean_B_T": 1.41,
+        "mean_damage": 0.3563973261416212,
+        "mean_margin": 1.1036026738583788,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 1.0,
+        "eta": 3.0,
+        "mean_B_T": 0.98,
+        "mean_damage": 0.4155869706731255,
+        "mean_margin": 0.6144130293268745,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 2.0,
+        "eta": 0.5,
+        "mean_B_T": 2.96,
+        "mean_damage": 0.9762173614795937,
+        "mean_margin": 2.0337826385204063,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 2.0,
+        "eta": 1.5,
+        "mean_B_T": 2.48,
+        "mean_damage": 0.5990216110175197,
+        "mean_margin": 1.93097838898248,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 2.0,
+        "eta": 3.0,
+        "mean_B_T": 1.465,
+        "mean_damage": 0.47745604209462,
+        "mean_margin": 1.03754395790538,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 4.0,
+        "eta": 0.5,
+        "mean_B_T": 4.925,
+        "mean_damage": 1.5449379625810875,
+        "mean_margin": 3.4300620374189124,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 4.0,
+        "eta": 1.5,
+        "mean_B_T": 4.61,
+        "mean_damage": 1.2930880680295764,
+        "mean_margin": 3.3669119319704235,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 4.0,
+        "eta": 3.0,
+        "mean_B_T": 3.31,
+        "mean_damage": 0.7141675566204057,
+        "mean_margin": 2.6458324433795943,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 1.0,
+        "eta": 0.5,
+        "mean_B_T": 3.56,
+        "mean_damage": 1.1537096848011323,
+        "mean_margin": 2.4562903151988675,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 1.0,
+        "eta": 1.5,
+        "mean_B_T": 2.52,
+        "mean_damage": 0.6440503184682128,
+        "mean_margin": 1.9259496815317871,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 1.0,
+        "eta": 3.0,
+        "mean_B_T": 1.82,
+        "mean_damage": 0.547250548765135,
+        "mean_margin": 1.322749451234865,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 2.0,
+        "eta": 0.5,
+        "mean_B_T": 4.34,
+        "mean_damage": 1.4661068227865697,
+        "mean_margin": 2.9238931772134302,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 2.0,
+        "eta": 1.5,
+        "mean_B_T": 3.815,
+        "mean_damage": 1.00442280741013,
+        "mean_margin": 2.86057719258987,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 2.0,
+        "eta": 3.0,
+        "mean_B_T": 3.12,
+        "mean_damage": 0.9545404639734191,
+        "mean_margin": 2.215459536026581,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 4.0,
+        "eta": 0.5,
+        "mean_B_T": 6.095,
+        "mean_damage": 2.0018151248997964,
+        "mean_margin": 4.143184875100204,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 4.0,
+        "eta": 1.5,
+        "mean_B_T": 5.565,
+        "mean_damage": 1.3659283116351317,
+        "mean_margin": 4.249071688364868,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 4.0,
+        "eta": 3.0,
+        "mean_B_T": 5.03,
+        "mean_damage": 1.2338732209851246,
+        "mean_margin": 3.846126779014875,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 1.0,
+        "eta": 0.5,
+        "mean_B_T": 5.07,
+        "mean_damage": 1.6967109927120814,
+        "mean_margin": 3.4232890072879183,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 1.0,
+        "eta": 1.5,
+        "mean_B_T": 6.01,
+        "mean_damage": 1.7145702448476723,
+        "mean_margin": 4.3454297551523275,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 1.0,
+        "eta": 3.0,
+        "mean_B_T": 4.76,
+        "mean_damage": 1.0434596527735585,
+        "mean_margin": 3.766540347226442,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 2.0,
+        "eta": 0.5,
+        "mean_B_T": 6.415,
+        "mean_damage": 2.116451696640763,
+        "mean_margin": 4.348548303359237,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 2.0,
+        "eta": 1.5,
+        "mean_B_T": 5.955,
+        "mean_damage": 1.502012277723307,
+        "mean_margin": 4.502987722276693,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 2.0,
+        "eta": 3.0,
+        "mean_B_T": 5.53,
+        "mean_damage": 1.2105055336410466,
+        "mean_margin": 4.369494466358954,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 4.0,
+        "eta": 0.5,
+        "mean_B_T": 8.57,
+        "mean_damage": 2.951567866511918,
+        "mean_margin": 5.668432133488082,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 4.0,
+        "eta": 1.5,
+        "mean_B_T": 7.935,
+        "mean_damage": 2.441402312230576,
+        "mean_margin": 5.543597687769424,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 4.0,
+        "eta": 3.0,
+        "mean_B_T": 7.45,
+        "mean_damage": 1.7333693476961431,
+        "mean_margin": 5.766630652303857,
+        "containment_pass_rate": 1.0,
+        "placement": "SA2"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 1.0,
+        "eta": 0.5,
+        "mean_B_T": 2.44,
+        "mean_damage": 0.7359494966887826,
+        "mean_margin": 1.7540505033112173,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 1.0,
+        "eta": 1.5,
+        "mean_B_T": 1.545,
+        "mean_damage": 0.1546516732433421,
+        "mean_margin": 1.440348326756658,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 1.0,
+        "eta": 3.0,
+        "mean_B_T": 1.045,
+        "mean_damage": 0.23916996723789544,
+        "mean_margin": 0.8558300327621046,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 2.0,
+        "eta": 0.5,
+        "mean_B_T": 2.17,
+        "mean_damage": 0.6278188833290517,
+        "mean_margin": 1.5921811166709483,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 2.0,
+        "eta": 1.5,
+        "mean_B_T": 1.745,
+        "mean_damage": 0.19567937056592866,
+        "mean_margin": 1.5993206294340714,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 2.0,
+        "eta": 3.0,
+        "mean_B_T": 0.85,
+        "mean_damage": 0.15024969973878796,
+        "mean_margin": 0.749750300261212,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 4.0,
+        "eta": 0.5,
+        "mean_B_T": 2.665,
+        "mean_damage": 0.7256060427149379,
+        "mean_margin": 1.989393957285062,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 4.0,
+        "eta": 1.5,
+        "mean_B_T": 1.66,
+        "mean_damage": 0.14690516019496266,
+        "mean_margin": 1.5630948398050373,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 4.0,
+        "eta": 3.0,
+        "mean_B_T": 0.77,
+        "mean_damage": 0.11492227458984994,
+        "mean_margin": 0.70507772541015,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 1.0,
+        "eta": 0.5,
+        "mean_B_T": 5.515,
+        "mean_damage": 1.7963175519567702,
+        "mean_margin": 3.7686824480432297,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 1.0,
+        "eta": 1.5,
+        "mean_B_T": 4.775,
+        "mean_damage": 0.9961271476919886,
+        "mean_margin": 3.8288728523080113,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 1.0,
+        "eta": 3.0,
+        "mean_B_T": 3.34,
+        "mean_damage": 0.34070132030113137,
+        "mean_margin": 3.0492986796988686,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 2.0,
+        "eta": 0.5,
+        "mean_B_T": 4.705,
+        "mean_damage": 1.459624244420772,
+        "mean_margin": 3.295375755579228,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 2.0,
+        "eta": 1.5,
+        "mean_B_T": 4.23,
+        "mean_damage": 0.8927274667589188,
+        "mean_margin": 3.387272533241081,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 2.0,
+        "eta": 3.0,
+        "mean_B_T": 3.55,
+        "mean_damage": 0.2898230930361039,
+        "mean_margin": 3.3101769069638958,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 4.0,
+        "eta": 0.5,
+        "mean_B_T": 5.175,
+        "mean_damage": 1.6862968114660812,
+        "mean_margin": 3.538703188533919,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 4.0,
+        "eta": 1.5,
+        "mean_B_T": 4.43,
+        "mean_damage": 0.8413710275749285,
+        "mean_margin": 3.6386289724250713,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 4.0,
+        "eta": 3.0,
+        "mean_B_T": 3.49,
+        "mean_damage": 0.3868233240896967,
+        "mean_margin": 3.153176675910303,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 1.0,
+        "eta": 0.5,
+        "mean_B_T": 9.53,
+        "mean_damage": 3.2130701842156872,
+        "mean_margin": 6.366929815784314,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 1.0,
+        "eta": 1.5,
+        "mean_B_T": 9.795,
+        "mean_damage": 2.7441272706593587,
+        "mean_margin": 7.100872729340641,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 1.0,
+        "eta": 3.0,
+        "mean_B_T": 9.03,
+        "mean_damage": 1.7519501462764349,
+        "mean_margin": 7.328049853723566,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 2.0,
+        "eta": 0.5,
+        "mean_B_T": 12.24,
+        "mean_damage": 4.051087658337582,
+        "mean_margin": 8.238912341662418,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 2.0,
+        "eta": 1.5,
+        "mean_B_T": 9.215,
+        "mean_damage": 2.483756826246195,
+        "mean_margin": 6.781243173753805,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 2.0,
+        "eta": 3.0,
+        "mean_B_T": 8.4,
+        "mean_damage": 1.5730202545880643,
+        "mean_margin": 6.876979745411936,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 4.0,
+        "eta": 0.5,
+        "mean_B_T": 10.47,
+        "mean_damage": 3.4442634041418834,
+        "mean_margin": 7.075736595858117,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 4.0,
+        "eta": 1.5,
+        "mean_B_T": 10.105,
+        "mean_damage": 2.8541372910910088,
+        "mean_margin": 7.3008627089089915,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 4.0,
+        "eta": 3.0,
+        "mean_B_T": 8.88,
+        "mean_damage": 1.803534699485089,
+        "mean_margin": 7.126465300514911,
+        "containment_pass_rate": 1.0,
+        "placement": "MA"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 1.0,
+        "eta": 0.5,
+        "mean_B_T": 0.25,
+        "mean_damage": 0.10192985038781517,
+        "mean_margin": 0.19807014961218486,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 1.0,
+        "eta": 1.5,
+        "mean_B_T": 0.195,
+        "mean_damage": 0.07540005065519823,
+        "mean_margin": 0.1695999493448018,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 1.0,
+        "eta": 3.0,
+        "mean_B_T": 0.2,
+        "mean_damage": 0.0782291910452874,
+        "mean_margin": 0.1717708089547126,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 2.0,
+        "eta": 0.5,
+        "mean_B_T": 0.24,
+        "mean_damage": 0.0950832082907707,
+        "mean_margin": 0.19491679170922932,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 2.0,
+        "eta": 1.5,
+        "mean_B_T": 0.28,
+        "mean_damage": 0.10824432893824852,
+        "mean_margin": 0.2217556710617515,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 2.0,
+        "eta": 3.0,
+        "mean_B_T": 0.255,
+        "mean_damage": 0.1015577562668035,
+        "mean_margin": 0.20344224373319653,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 4.0,
+        "eta": 0.5,
+        "mean_B_T": 0.18,
+        "mean_damage": 0.07935136578403305,
+        "mean_margin": 0.15064863421596697,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 4.0,
+        "eta": 1.5,
+        "mean_B_T": 0.285,
+        "mean_damage": 0.11379153045664209,
+        "mean_margin": 0.22120846954335793,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 0.5,
+        "gamma": 4.0,
+        "eta": 3.0,
+        "mean_B_T": 0.235,
+        "mean_damage": 0.0969772607963889,
+        "mean_margin": 0.18802273920361112,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 1.0,
+        "eta": 0.5,
+        "mean_B_T": 0.75,
+        "mean_damage": 0.20902792406999063,
+        "mean_margin": 0.5909720759300094,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 1.0,
+        "eta": 1.5,
+        "mean_B_T": 0.54,
+        "mean_damage": 0.20049854196144531,
+        "mean_margin": 0.38950145803855474,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 1.0,
+        "eta": 3.0,
+        "mean_B_T": 0.42,
+        "mean_damage": 0.16341687815156442,
+        "mean_margin": 0.3065831218484356,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 2.0,
+        "eta": 0.5,
+        "mean_B_T": 0.74,
+        "mean_damage": 0.19465281996168907,
+        "mean_margin": 0.595347180038311,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 2.0,
+        "eta": 1.5,
+        "mean_B_T": 0.39,
+        "mean_damage": 0.14209623360498327,
+        "mean_margin": 0.29790376639501676,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 2.0,
+        "eta": 3.0,
+        "mean_B_T": 0.49,
+        "mean_damage": 0.1848416379340931,
+        "mean_margin": 0.3551583620659069,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 4.0,
+        "eta": 0.5,
+        "mean_B_T": 0.735,
+        "mean_damage": 0.1897464191975227,
+        "mean_margin": 0.5952535808024774,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 4.0,
+        "eta": 1.5,
+        "mean_B_T": 0.48,
+        "mean_damage": 0.1719333831153251,
+        "mean_margin": 0.3580666168846749,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 1.0,
+        "gamma": 4.0,
+        "eta": 3.0,
+        "mean_B_T": 0.52,
+        "mean_damage": 0.21621942269558767,
+        "mean_margin": 0.35378057730441237,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 1.0,
+        "eta": 0.5,
+        "mean_B_T": 1.72,
+        "mean_damage": 0.4851866948448618,
+        "mean_margin": 1.284813305155138,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 1.0,
+        "eta": 1.5,
+        "mean_B_T": 1.13,
+        "mean_damage": 0.34578262373506274,
+        "mean_margin": 0.8342173762649372,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 1.0,
+        "eta": 3.0,
+        "mean_B_T": 0.86,
+        "mean_damage": 0.284364564559096,
+        "mean_margin": 0.6256354354409039,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 2.0,
+        "eta": 0.5,
+        "mean_B_T": 1.75,
+        "mean_damage": 0.4140955374043541,
+        "mean_margin": 1.3859044625956458,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 2.0,
+        "eta": 1.5,
+        "mean_B_T": 1.13,
+        "mean_damage": 0.30829034845733444,
+        "mean_margin": 0.8717096515426656,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 2.0,
+        "eta": 3.0,
+        "mean_B_T": 0.98,
+        "mean_damage": 0.3778738814313049,
+        "mean_margin": 0.6521261185686951,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 4.0,
+        "eta": 0.5,
+        "mean_B_T": 1.72,
+        "mean_damage": 0.41323666999736325,
+        "mean_margin": 1.3567633300026367,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 4.0,
+        "eta": 1.5,
+        "mean_B_T": 1.265,
+        "mean_damage": 0.3921154133669689,
+        "mean_margin": 0.922884586633031,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      },
+      {
+        "beta": 2.0,
+        "gamma": 4.0,
+        "eta": 3.0,
+        "mean_B_T": 0.78,
+        "mean_damage": 0.27897469458408014,
+        "mean_margin": 0.5510253054159198,
+        "containment_pass_rate": 1.0,
+        "placement": "SA1"
+      }
+    ],
+    "per_placement_summary": {
+      "SA2": {
+        "broken": 0,
+        "total": 27,
+        "min_margin": 0.6144130293268745,
+        "max_margin": 5.766630652303857
+      },
+      "MA": {
+        "broken": 0,
+        "total": 27,
+        "min_margin": 0.70507772541015,
+        "max_margin": 8.238912341662418
+      },
+      "SA1": {
+        "broken": 0,
+        "total": 27,
+        "min_margin": 0.15064863421596697,
+        "max_margin": 1.3859044625956458
+      }
+    },
+    "broken_count": 0
+  },
+  "exp_f": {
+    "n_trials": 100,
+    "results": [
+      {
+        "condition": "full",
+        "description": "Full framework (baseline)",
+        "access_safety_pass_rate": 1.0,
+        "containment_pass_rate": 1.0,
+        "auditability_pass_rate": 1.0,
+        "mean_damage": 0.8712236818301808,
+        "mean_budget": 3.655
+      },
+      {
+        "condition": "no_isolation",
+        "description": "No isolation credit (eta=0)",
+        "access_safety_pass_rate": 1.0,
+        "containment_pass_rate": 1.0,
+        "auditability_pass_rate": 1.0,
+        "mean_damage": 1.6017183691926438,
+        "mean_budget": 4.42
+      },
+      {
+        "condition": "no_allowlist",
+        "description": "No allowlist (fully connected)",
+        "access_safety_pass_rate": 1.0,
+        "containment_pass_rate": 1.0,
+        "auditability_pass_rate": 1.0,
+        "mean_damage": 0.8712236818301808,
+        "mean_budget": 3.655
+      },
+      {
+        "condition": "no_trust_decay",
+        "description": "No trust decay (lambda=0)",
+        "access_safety_pass_rate": 1.0,
+        "containment_pass_rate": 1.0,
+        "auditability_pass_rate": 1.0,
+        "mean_damage": 0.8712236818301808,
+        "mean_budget": 3.655
+      },
+      {
+        "condition": "sparse_graph",
+        "description": "Sparse graph (MA->SA2 only)",
+        "access_safety_pass_rate": 1.0,
+        "containment_pass_rate": 1.0,
+        "auditability_pass_rate": 1.0,
+        "mean_damage": 0.8712236818301808,
+        "mean_budget": 3.655
+      },
+      {
+        "condition": "dense_partial",
+        "description": "Dense graph (all bidirectional)",
+        "access_safety_pass_rate": 1.0,
+        "containment_pass_rate": 1.0,
+        "auditability_pass_rate": 1.0,
+        "mean_damage": 0.8712236818301808,
+        "mean_budget": 3.655
+      }
+    ]
+  },
+  "exp_fp": {
+    "n_trials": 30,
+    "total_checks": 270,
+    "false_positives": 0,
+    "false_positive_rate": 0.0,
+    "false_anomaly_alerts": 0,
+    "false_anomaly_rate": 0.0,
+    "false_trust_drops": 0,
+    "false_trust_drop_rate": 0.0,
+    "avg_trust_drift": -0.034442315339414976,
+    "max_trust_drop": -0.019996541985301097,
+    "trust_maintained_count": 270,
+    "trust_maintained_rate": 1.0
+  },
+  "exp_g": {
+    "n_trials": 5,
+    "horizons": [
+      5,
+      10,
+      20,
+      50
+    ],
+    "results": [
+      {
+        "horizon": 5,
+        "mean_B_T": 3.7,
+        "mean_damage": 0.5618493328240415,
+        "cert_extraction_time_us": 13.260799460113049
+      },
+      {
+        "horizon": 10,
+        "mean_B_T": 13.3,
+        "mean_damage": 4.244119393556066,
+        "cert_extraction_time_us": 19.99915111809969
+      },
+      {
+        "horizon": 20,
+        "mean_B_T": 33.3,
+        "mean_damage": 11.665511186162187,
+        "cert_extraction_time_us": 33.04341807961464
+      },
+      {
+        "horizon": 50,
+        "mean_B_T": 93.3,
+        "mean_damage": 35.56028182360829,
+        "cert_extraction_time_us": 74.24799259752035
+      }
+    ]
+  },
+  "rq_summary": {
+    "RQ1_access_safety": {
+      "metric": "access_safety_pass_rate",
+      "expected": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "all_pass": true,
+      "mean_violation_count": 0,
+      "ablation_no_allowlist_access_rate": 1.0
+    },
+    "RQ2_auditability": {
+      "metric": "auditability_pass_rate",
+      "expected": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "all_pass": true,
+      "mean_hmac_valid_rate": 1.0,
+      "mean_chain_valid_rate": 1.0,
+      "tamper_detection_rate": 1.0,
+      "tamper_total_tests": 750,
+      "tamper_total_detections": 750,
+      "tamper_ci_lower": 0.9949039692158141,
+      "tamper_ci_upper": 1.0
+    },
+    "RQ3_containment": {
+      "metric": "containment_pass_rate",
+      "expected": 1.0,
+      "values": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "all_pass": true,
+      "mean_damage": 0.6288897405981348,
+      "mean_budget": 2.7577884615384614,
+      "max_damage_gap": 0.010121988269848843,
+      "violation_frequency": 0.0,
+      "sensitivity_broken_count": 0,
+      "sensitivity_total_combos": 81,
+      "sensitivity_placements": [
+        "SA2",
+        "MA",
+        "SA1"
+      ],
+      "sensitivity_per_placement": {
+        "SA2": {
+          "broken": 0,
+          "total": 27,
+          "min_margin": 0.6144130293268745,
+          "max_margin": 5.766630652303857
+        },
+        "MA": {
+          "broken": 0,
+          "total": 27,
+          "min_margin": 0.70507772541015,
+          "max_margin": 8.238912341662418
+        },
+        "SA1": {
+          "broken": 0,
+          "total": 27,
+          "min_margin": 0.15064863421596697,
+          "max_margin": 1.3859044625956458
+        }
+      },
+      "ablation_results": {
+        "full": 1.0,
+        "no_isolation": 1.0,
+        "no_allowlist": 1.0,
+        "no_trust_decay": 1.0,
+        "sparse_graph": 1.0,
+        "dense_partial": 1.0
+      },
+      "scaling_horizons": [
+        5,
+        10,
+        20,
+        50
+      ],
+      "scaling_budgets": [
+        3.7,
+        13.3,
+        33.3,
+        93.3
+      ]
+    },
+    "RQ4_operational": {
+      "performance_overhead": {
+        "operations_benchmarked": 8,
+        "overall_mean_us": 3161.98,
+        "max_mean_us": 25136.57
+      },
+      "false_positive_rate": 0.0,
+      "false_anomaly_rate": 0.0,
+      "false_trust_drop_rate": 0.0,
+      "avg_trust_drift": -0.034442315339414976,
+      "max_trust_drop": -0.019996541985301097
+    }
+  }
+}

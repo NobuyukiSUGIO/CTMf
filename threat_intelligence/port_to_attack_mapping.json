@@ -1,0 +1,110 @@
+{
+  "_comment": "ポート番号とMITRE ATT&CK Technique IDのマッピングテーブル",
+  "_updated": "2026-02-17",
+  "_version": "1.1",
+  "21": {
+    "service": "FTP",
+    "techniques": ["T1071.002"],
+    "technique_names": ["Application Layer Protocol: File Transfer Protocols"]
+  },
+  "22": {
+    "service": "SSH",
+    "techniques": ["T1021.004", "T1110"],
+    "technique_names": ["Remote Services: SSH", "Brute Force"]
+  },
+  "23": {
+    "service": "Telnet",
+    "techniques": ["T1021.006", "T1078"],
+    "technique_names": ["Remote Services: Telnet", "Valid Accounts"]
+  },
+  "25": {
+    "service": "SMTP",
+    "techniques": ["T1071.003"],
+    "technique_names": ["Application Layer Protocol: Mail Protocols"]
+  },
+  "53": {
+    "service": "DNS",
+    "techniques": ["T1071.004"],
+    "technique_names": ["Application Layer Protocol: DNS"]
+  },
+  "80": {
+    "service": "HTTP",
+    "techniques": ["T1071.001", "T1190"],
+    "technique_names": ["Application Layer Protocol: Web Protocols", "Exploit Public-Facing Application"]
+  },
+  "110": {
+    "service": "POP3",
+    "techniques": ["T1071.003"],
+    "technique_names": ["Application Layer Protocol: Mail Protocols"]
+  },
+  "135": {
+    "service": "MSRPC",
+    "techniques": ["T1021.002", "T1047"],
+    "technique_names": ["Remote Services: SMB/Windows Admin Shares", "Windows Management Instrumentation"]
+  },
+  "139": {
+    "service": "NetBIOS",
+    "techniques": ["T1021.002"],
+    "technique_names": ["Remote Services: SMB/Windows Admin Shares"]
+  },
+  "143": {
+    "service": "IMAP",
+    "techniques": ["T1071.003"],
+    "technique_names": ["Application Layer Protocol: Mail Protocols"]
+  },
+  "443": {
+    "service": "HTTPS",
+    "techniques": ["T1071.001", "T1573.002"],
+    "technique_names": ["Application Layer Protocol: Web Protocols", "Encrypted Channel: Asymmetric Cryptography"]
+  },
+  "445": {
+    "service": "SMB",
+    "techniques": ["T1021.002", "T1570", "T1003.002"],
+    "technique_names": ["Remote Services: SMB/Windows Admin Shares", "Lateral Tool Transfer", "OS Credential Dumping: Security Account Manager"]
+  },
+  "1433": {
+    "service": "MSSQL",
+    "techniques": ["T1078.001", "T1210"],
+    "technique_names": ["Valid Accounts: Default Accounts", "Exploitation of Remote Services"]
+  },
+  "1521": {
+    "service": "Oracle",
+    "techniques": ["T1078.001", "T1210"],
+    "technique_names": ["Valid Accounts: Default Accounts", "Exploitation of Remote Services"]
+  },
+  "3306": {
+    "service": "MySQL",
+    "techniques": ["T1078.001", "T1210"],
+    "technique_names": ["Valid Accounts: Default Accounts", "Exploitation of Remote Services"]
+  },
+  "3389": {
+    "service": "RDP",
+    "techniques": ["T1021.001", "T1110"],
+    "technique_names": ["Remote Services: Remote Desktop Protocol", "Brute Force"]
+  },
+  "5432": {
+    "service": "PostgreSQL",
+    "techniques": ["T1078.001", "T1210"],
+    "technique_names": ["Valid Accounts: Default Accounts", "Exploitation of Remote Services"]
+  },
+  "5900": {
+    "service": "VNC",
+    "techniques": ["T1021.005", "T1110"],
+    "technique_names": ["Remote Services: VNC", "Brute Force"]
+  },
+  "6379": {
+    "service": "Redis",
+    "techniques": ["T1210", "T1190"],
+    "technique_names": ["Exploitation of Remote Services", "Exploit Public-Facing Application"]
+  },
+  "8080": {
+    "service": "HTTP Proxy",
+    "techniques": ["T1090"],
+    "technique_names": ["Proxy"]
+  },
+  "27017": {
+    "service": "MongoDB",
+    "techniques": ["T1078.001", "T1210"],
+    "technique_names": ["Valid Accounts: Default Accounts", "Exploitation of Remote Services"]
+  }
+}

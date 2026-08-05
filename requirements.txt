@@ -1,0 +1,39 @@
+# Security Monitoring AI Agent System - Dependencies
+
+# Strands Agents SDK
+strands-agents==1.26.0
+strands-agents-tools==0.2.20
+
+# A2A protocol (required by strands.multiagent.a2a — every agent imports A2AServer)
+a2a-sdk==0.3.22
+
+# AWS Bedrock
+boto3==1.42.49
+botocore==1.42.49
+
+# FastAPI (for API Gateway)
+fastapi==0.129.0
+uvicorn[standard]==0.40.0
+python-multipart==0.0.22
+
+# Authentication & Security
+python-jose[cryptography]==3.5.0
+passlib[argon2]==1.7.4
+argon2-cffi==25.1.0
+cryptography==46.0.5
+
+# Configuration management
+pydantic==2.12.5
+pydantic-settings==2.13.0
+
+# HTTP communication
+requests==2.32.5
+
+# Async processing
+nest-asyncio==1.6.0
+
+# Utilities
+python-dotenv==1.2.1
+
+# Performance
+cachetools==5.5.2

@@ -1,0 +1,48 @@
+{
+  "_comment": "SA6（脅威インテリジェンス統合エージェント）の設定ファイル",
+  "_schema": {
+    "nvd_api": "NVD API接続設定 (base_url: str, api_key_env_var: str, rate_limit_*: int, timeout_seconds: int, max_retries: int)",
+    "mitre_attack": "MITRE ATT&CK データパス設定 (stix_file_path: str, port_mapping_file: str, update_check_days: int)",
+    "cache": "キャッシュ設定 (cache_dir/cve_cache_dir: str, cve_ttl_days/recent_cves_ttl_days: int)",
+    "reports": "レポート出力先設定 (risky_ports_history_dir: str)",
+    "auto_update": "自動更新設定 (enabled: bool, *_interval_*: int, start_delay_seconds: int)"
+  },
+  "_version": "1.1",
+  "_updated": "2026-02-18",
+
+  "nvd_api": {
+    "base_url": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+    "api_key_env_var": "NVD_API_KEY",
+    "rate_limit_with_key": 50,
+    "rate_limit_without_key": 5,
+    "rate_limit_window_seconds": 30,
+    "timeout_seconds": 30,
+    "max_retries": 3
+  },
+
+  "mitre_attack": {
+    "stix_file_path": "./threat_intelligence/attack_data/enterprise-attack.json",
+    "port_mapping_file": "./threat_intelligence/port_to_attack_mapping.json",
+    "update_check_days": 30
+  },
+
+  "cache": {
+    "cache_dir": "./threat_intelligence/cache",
+    "cve_cache_dir": "./threat_intelligence/cache/cve_cache",
+    "cve_ttl_days": 7,
+    "recent_cves_cache_file": "./threat_intelligence/cache/recent_cves_cache.json",
+    "recent_cves_ttl_days": 1
+  },
+
+  "reports": {
+    "risky_ports_history_dir": "./threat_intelligence/risky_ports_history"
+  },
+
+  "auto_update": {
+    "_comment": "リアルタイム自動更新設定",
+    "enabled": true,
+    "recent_cves_interval_hours": 6,
+    "port_mapping_update_interval_days": 7,
+    "start_delay_seconds": 60
+  }
+}
