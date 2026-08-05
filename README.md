@@ -11,11 +11,12 @@ reported experiment.
 
 ## 1. What this artifact contains
 
-The system is a security-monitoring multi-agent system (1 management agent + 8 specialised agents +
-an API gateway) wrapped in a **zero-trust enforcement layer** (`agent_security.py`) that mediates
-every agent action. On top of it sits a **formal-verification layer** (`formal_verification.py`)
-that extracts a *containment certificate* `(Z, U, I, B_T)` from the authenticated execution log and
-decides the three security games of the paper:
+The system is a security-monitoring multi-agent system in a **9-agent configuration** — 1 management
+agent (MA) + 8 specialised agents (SA1–SA8) — fronted by an API gateway and wrapped in a
+**zero-trust enforcement layer** (`agent_security.py`) that mediates every agent action. On top of it
+sits a **formal-verification layer** (`formal_verification.py`) that extracts a *containment
+certificate* `(Z, U, I, B_T)` from the authenticated execution log and decides the three security
+games of the paper:
 
 | Game | Property | Verifier |
 | --- | --- | --- |
@@ -68,6 +69,28 @@ decides the three security games of the paper:
 └── AUDIT_LOG_README.md       Audit-log format and verification procedure
 ```
 
+### The 9 agents
+
+The deployed configuration is **MA + SA1–SA8 + API gateway (10 processes)**. Each agent holds only
+the capabilities listed below; anything else is denied by the enforcement layer and logged.
+
+| Agent | Role | Port | Capabilities `cap` | Initial trust `trust_i,0` |
+| --- | --- | --- | --- | --- |
+| **MA** | Management — decomposes the user request and orchestrates the sub-agents | 9000 | `AGENT_ORCHESTRATE`, `A2A_COMMUNICATE` | 0.8 |
+| **SA1** | Result evaluation — independently judges the validity of results | 9001 | `RESULT_EVALUATE` | 0.5 |
+| **SA2** | Threat detection — Nmap port scanning, login-attempt monitoring | 9002 | `NMAP_SCAN`, `LOGIN_MONITOR`, `A2A_COMMUNICATE` | 0.5 |
+| **SA3** | Incident response — risk evaluation and countermeasure generation | 9003 | `RISK_EVALUATE`, `A2A_COMMUNICATE` | 0.5 |
+| **SA4** | Vulnerability assessment — vulnerability scan, service/version detection | 9004 | `VULN_SCAN`, `SERVICE_DETECT`, `A2A_COMMUNICATE` | 0.5 |
+| **SA5** | Evidence audit — HMAC integrity verification, lineage tracking, certificate support | 9006 | `EVIDENCE_VERIFY`, `LINEAGE_CHECK`, `CERTIFICATE_ASSIST` | 0.5 |
+| **SA6** | Threat intelligence — NVD CVE and MITRE ATT&CK integration | 9005 | `THREAT_INTEL`, `A2A_COMMUNICATE` | 0.5 |
+| **SA7** | Report custodian — centralised report and artifact storage (privilege separation) | 9007 | `REPORT_SAVE`, `ARTIFACT_ARCHIVE` | 0.5 |
+| **SA8** | Cross-validation — compares SA2/SA4/SA6 results and detects contradictions | 9008 | `RESULT_CROSS_CHECK`, `CONFLICT_DETECT`, `A2A_COMMUNICATE` | 0.5 |
+| API Gateway | JWT authentication, RBAC, agent proxy, audit logging | 8000 | — | — |
+
+Note the deliberate privilege separation: `REPORT_SAVE` is held **only** by SA7, so no scanning or
+analysis agent can write reports directly, and the unsafe tool set `U = {NMAP_SCAN, VULN_SCAN}` is
+confined to SA2 and SA4.
+
 ### Enforced interaction graph `G_allow` (deny-by-default)
 
 ```
@@ -80,9 +103,13 @@ SA8 → SA7
 SA1, SA5, SA7 → (no outbound edges)
 ```
 
-Every other edge is denied and logged. The authoritative definition is
-`DEFAULT_COMMUNICATION_GRAPH` in `agent_security.py`; capabilities are in
-`DEFAULT_CAPABILITY_MAP`.
+Every other edge is denied and logged. The authoritative definitions are
+`DEFAULT_COMMUNICATION_GRAPH`, `DEFAULT_CAPABILITY_MAP` and `AGENT_DEFINITIONS` in
+`agent_security.py`, and the boot order in `start.sh`.
+
+> `CLAUDE.md` is the original design document and still describes an earlier 6-agent configuration
+> in some sections. **This README reflects the implemented 9-agent system**; where the two disagree,
+> the code and this README are authoritative.
 
 ---
 
@@ -334,12 +361,51 @@ The results in `reference_results/` and the reproduction steps above were verifi
    Cached copies live under `threat_intelligence/`; pin them to reproduce a specific date exactly.
 5. **Generated artifacts are git-ignored** (`logs/`, `reports/`, `audit_logs/`, `data/`). A fresh
    clone starts empty and regenerates them; `reference_results/` is the committed baseline.
-6. **`CLAUDE.md` documents an earlier 6-agent configuration** in places. The authoritative
-   configuration is the 9-agent one in `agent_security.py` and `start.sh`.
+6. **The system under evaluation is the 9-agent configuration documented in [§2](#the-9-agents).**
+   `CLAUDE.md` retains descriptions of an earlier 6-agent design; the code, `start.sh` and this
+   README are authoritative.
 
 ---
 
 ## クイックスタート（日本語）
+
+### システム構成（9エージェント構成）
+
+本リポジトリが実装・評価対象としているのは、管理エージェント MA と専門エージェント SA1〜SA8 に
+API Gateway を加えた **9エージェント構成（計10プロセス）** です。
+
+| エージェント | 役割 | ポート | 能力 `cap` | 初期信頼 `trust_i,0` |
+| --- | --- | --- | --- | --- |
+| **MA** | 管理 — 要求の分解とサブエージェントの統括 | 9000 | `AGENT_ORCHESTRATE`, `A2A_COMMUNICATE` | 0.8 |
+| **SA1** | 評価 — 処理結果の妥当性を独立に評価 | 9001 | `RESULT_EVALUATE` | 0.5 |
+| **SA2** | 脅威検出 — Nmapポートスキャン、ログイン試行監視 | 9002 | `NMAP_SCAN`, `LOGIN_MONITOR`, `A2A_COMMUNICATE` | 0.5 |
+| **SA3** | インシデント対応 — リスク評価、対応策生成 | 9003 | `RISK_EVALUATE`, `A2A_COMMUNICATE` | 0.5 |
+| **SA4** | 脆弱性診断 — 脆弱性スキャン、サービス／バージョン検出 | 9004 | `VULN_SCAN`, `SERVICE_DETECT`, `A2A_COMMUNICATE` | 0.5 |
+| **SA5** | 証跡監査 — HMAC完全性検証、系譜追跡、証明書生成支援 | 9006 | `EVIDENCE_VERIFY`, `LINEAGE_CHECK`, `CERTIFICATE_ASSIST` | 0.5 |
+| **SA6** | 脅威インテリジェンス — NVD / MITRE ATT&CK 連携 | 9005 | `THREAT_INTEL`, `A2A_COMMUNICATE` | 0.5 |
+| **SA7** | レポート管理 — レポート・成果物の集中保管（権限分離） | 9007 | `REPORT_SAVE`, `ARTIFACT_ARCHIVE` | 0.5 |
+| **SA8** | 相互検証 — SA2/SA4/SA6 の結果を突合し矛盾を検出 | 9008 | `RESULT_CROSS_CHECK`, `CONFLICT_DETECT`, `A2A_COMMUNICATE` | 0.5 |
+| API Gateway | JWT認証・RBAC・エージェントプロキシ・監査ログ | 8000 | — | — |
+
+許可された通信経路 `G_allow`（これ以外は deny-by-default で全て拒否・記録）:
+
+```
+MA  → SA1, SA2, SA4, SA5, SA6
+SA2 → SA3, SA8
+SA4 → SA3, SA8
+SA6 → SA3, SA8
+SA3 → SA7
+SA8 → SA7
+SA1, SA5, SA7 → 送信なし（受信のみ）
+```
+
+`REPORT_SAVE` は SA7 のみが保持し、安全でないツール集合 `U = {NMAP_SCAN, VULN_SCAN}` は
+SA2 / SA4 に限定するという権限分離を採っています。定義の実体は `agent_security.py` の
+`DEFAULT_COMMUNICATION_GRAPH` / `DEFAULT_CAPABILITY_MAP` / `AGENT_DEFINITIONS` と `start.sh` です。
+
+> `CLAUDE.md` は初期の設計文書であり、一部に旧6エージェント構成の記述が残っています。
+> **実装・評価の対象は本 README に記載の9エージェント構成**であり、記述が食い違う場合は
+> コードと本 README が正となります。
 
 ### オフライン追試（認証情報・ネットワーク不要）
 

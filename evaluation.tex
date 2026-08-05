@@ -427,16 +427,16 @@ To assess whether the containment guarantee depends on specific parameter choice
     \toprule
     Metric & Min & Max & Mean & Broken \\
     \midrule
-    $\bar{B}_T$          & 0.21  & 10.84 & 3.45 & --- \\
-    $\bar{\Delta}$       & 0.08  & 3.66  & 0.94 & --- \\
-    $\bar{\text{Margin}}$ & 0.18 & 7.68  & 2.56 & --- \\
+    $\bar{B}_T$          & 0.18  & 12.24 & 3.43 & --- \\
+    $\bar{\Delta}$       & 0.08  & 4.05  & 0.93 & --- \\
+    $\bar{\text{Margin}}$ & 0.15 & 8.24  & 2.55 & --- \\
     Containment rate     & 1.0   & 1.0   & 1.0  & 0/81 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 All 81~configurations achieve 100\% containment pass rate across all three placements, with zero broken settings.
-The containment margin ranges from $+0.18$ (SA1 with minimal budget parameters) to $+7.68$ (MA at $\beta=2.0, \gamma=4.0, \eta=1.5$, where the orchestrator's higher initial trust and large execution weight produce a substantial budget).
+The containment margin ranges from $+0.15$ (SA1 at $\beta=0.5, \gamma=4.0, \eta=0.5$, where the capability-limited agent holds no unsafe tool, so the $\gamma_t \cdot U_t$ term never contributes and the budget reduces to the minimal acceptance weight) to $+8.24$ (MA at $\beta=2.0, \gamma=2.0, \eta=0.5$, where the orchestrator's high acceptance weight combined with a small isolation credit produces the largest budget).
 The multi-placement design confirms that the containment guarantee is robust across agents with different capability profiles---including high-privilege (MA), tool-holding (SA2), and capability-limited (SA1) agents---and does not depend on the specific choice of $\beta=1.0, \gamma=2.0, \eta=1.5$ used in the primary evaluation.
 
 %--------------------------------------------
