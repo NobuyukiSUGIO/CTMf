@@ -937,8 +937,15 @@ async def export_audit_logs(
 # ============================================================
 
 if __name__ == "__main__":
-    log_info("Starting API Gateway... (port: 8000)")
-    log_info("Swagger UI: http://localhost:8000/docs")
-    log_info("ReDoc: http://localhost:8000/redoc")
+    # Bind to loopback by default so that a development run does not expose the
+    # gateway on every interface. Containerised deployments must reach it from
+    # outside the container, so docker-compose.yml sets API_GATEWAY_HOST=0.0.0.0
+    # explicitly and publishes the port.
+    host = os.environ.get("API_GATEWAY_HOST", "127.0.0.1")
+    port = int(os.environ.get("API_GATEWAY_PORT", "8000"))
 
-    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="info")
+    log_info(f"Starting API Gateway... (host: {host}, port: {port})")
+    log_info(f"Swagger UI: http://localhost:{port}/docs")
+    log_info(f"ReDoc: http://localhost:{port}/redoc")
+
+    uvicorn.run(app, host=host, port=port, log_level="info")

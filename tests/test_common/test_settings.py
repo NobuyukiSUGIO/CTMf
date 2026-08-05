@@ -24,30 +24,36 @@ def reset_settings():
 
 
 class TestSettingsDefaults:
-    """Tests for default values"""
+    """Tests for default values
+
+    These construct Settings with ``_env_file=None`` so that a developer's local
+    .env (the README tells users to create one) cannot override the defaults
+    under test. mock_env_vars({}) clears the corresponding environment
+    variables.
+    """
 
     def test_default_environment(self, mock_env_vars):
         """Default environment is development"""
         mock_env_vars({})
-        settings = Settings()
+        settings = Settings(_env_file=None)
         assert settings.environment == "development"
 
     def test_default_log_level(self, mock_env_vars):
         """Default log level is INFO"""
         mock_env_vars({})
-        settings = Settings()
+        settings = Settings(_env_file=None)
         assert settings.log_level == "INFO"
 
     def test_default_cache_ttl(self, mock_env_vars):
         """Default cache TTL is 7 days"""
         mock_env_vars({})
-        settings = Settings()
+        settings = Settings(_env_file=None)
         assert settings.cache_ttl_days == 7
 
     def test_default_interactive_mode(self, mock_env_vars):
         """Default interactive_mode is True"""
         mock_env_vars({})
-        settings = Settings()
+        settings = Settings(_env_file=None)
         assert settings.interactive_mode is True
 
 

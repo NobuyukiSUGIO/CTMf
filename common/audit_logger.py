@@ -347,6 +347,9 @@ class AuditLogger:
         Returns:
             Dict: Statistics
         """
+        # NOTE for static analysis (bandit B608): where_clause below is assembled
+        # only from literal fragments ending in "?" placeholders; every caller
+        # value travels in `params`. No caller input is interpolated into SQL.
         where_clause = "WHERE 1=1"
         params = []
 
@@ -361,7 +364,7 @@ class AuditLogger:
         with sqlite3.connect(self.db_path) as conn:
             # Total log count
             cursor = conn.execute(
-                f"SELECT COUNT(*) FROM audit_logs {where_clause}", params
+                f"SELECT COUNT(*) FROM audit_logs {where_clause}", params  # nosec B608
             )
             total_logs = cursor.fetchone()[0]
 
@@ -471,6 +474,8 @@ class AuditLogger:
 
                 # Insert record
                 placeholders = ", ".join(["?"] * len(row))
+                # table_name is validated against _month_key_pattern above;
+                # row values are bound via ? placeholders.
                 conn.execute(f"INSERT INTO {table_name} VALUES ({placeholders})", row)
                 archived_count += 1
                 months_archived.add(month_key)

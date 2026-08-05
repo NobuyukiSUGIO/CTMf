@@ -44,9 +44,22 @@ def temp_file():
 
 @pytest.fixture(scope="function")
 def mock_env_vars(monkeypatch):
-    """Mock for environment variables"""
+    """Mock for environment variables.
+
+    Every variable that ``common.settings.Settings`` reads is cleared before the
+    requested values are applied, so ``mock_env_vars({})`` means "nothing is
+    set" regardless of the ambient environment. Without this, a shell (or CI
+    job) that exports ENVIRONMENT / LOG_LEVEL / INTERACTIVE_MODE leaks into the
+    default-value tests and fails them.
+    """
 
     def _set_env(env_dict):
+        from common.settings import Settings
+
+        # Settings uses case_insensitive matching, so clear both spellings.
+        for field in Settings.model_fields:
+            monkeypatch.delenv(field.upper(), raising=False)
+            monkeypatch.delenv(field.lower(), raising=False)
         for key, value in env_dict.items():
             monkeypatch.setenv(key, value)
 

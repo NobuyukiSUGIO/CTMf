@@ -379,6 +379,8 @@ class UserManager:
         params = list(update_fields.values()) + [username]
 
         with sqlite3.connect(self.db_path) as conn:
+            # Column names are validated against _UPDATABLE_COLUMNS above and
+            # every value is bound via a ? placeholder.
             conn.execute(f"UPDATE users SET {set_clause} WHERE username = ?", params)
             conn.commit()
 

@@ -1918,8 +1918,10 @@ class AgentProcessManager:
         deadline = time.time() + self.READINESS_TIMEOUT
         while time.time() < deadline:
             try:
+                # Fixed http:// URL to localhost; the port comes from
+                # AGENT_DEFINITIONS, never from user input.
                 req = urllib.request.Request(url, method="GET")
-                with urllib.request.urlopen(req, timeout=5) as resp:
+                with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310
                     if resp.status == 200:
                         logger.info("Agent %s (port %d) is ready", agent_id, port)
                         return True
@@ -2069,8 +2071,10 @@ class AgentHealthMonitor:
             return False
         url = f"http://localhost:{port}/.well-known/agent-card.json"
         try:
+            # Fixed http:// URL to localhost; the port comes from
+            # AGENT_DEFINITIONS, never from user input.
             req = urllib.request.Request(url, method="GET")
-            with urllib.request.urlopen(req, timeout=5) as resp:
+            with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310
                 return resp.status == 200
         except (urllib.error.URLError, OSError, TimeoutError):
             return False
@@ -2089,8 +2093,10 @@ class AgentHealthMonitor:
             return None
         url = f"http://localhost:{port}/.well-known/agent-card.json"
         try:
+            # Fixed http:// URL to localhost; the port comes from
+            # AGENT_DEFINITIONS, never from user input.
             req = urllib.request.Request(url, method="GET")
-            with urllib.request.urlopen(req, timeout=5) as resp:
+            with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310
                 return json.loads(resp.read().decode("utf-8"))
         except (urllib.error.URLError, OSError, TimeoutError, json.JSONDecodeError):
             return None

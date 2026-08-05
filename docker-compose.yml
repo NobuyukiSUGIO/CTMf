@@ -248,6 +248,10 @@ services:
       - ./data:/app/data
       - audit_logs:/app/audit_logs
     env_file: .env
+    environment:
+      # Must bind all interfaces inside the container so the published port is
+      # reachable. Outside Docker the gateway defaults to 127.0.0.1.
+      API_GATEWAY_HOST: "0.0.0.0"
     restart: unless-stopped
     deploy:
       resources:
