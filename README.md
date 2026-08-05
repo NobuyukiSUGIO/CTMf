@@ -24,7 +24,8 @@ games of the paper:
 | Game 2 | Containment Security — `Δ(y, y*) ≤ B_T` | `verify_containment_security` |
 | Game 3 | Auditability — no tampered log passes `Verify(ℓ)` | `verify_auditability` |
 
-`evaluate_rq.py` runs the eight experiments (Exp-A … Exp-G) that answer the four research questions.
+`evaluate_rq.py` runs the nine experiments (Exp-A … Exp-H, plus the false-positive analysis) that
+answer the four research questions.
 
 ### Research questions
 
@@ -32,7 +33,7 @@ games of the paper:
 | --- | --- | --- |
 | **RQ1** Access Enforcement | Can zero-trust mediation prevent unauthorized tool execution when up to `f` agents are corrupted? | A, B, F |
 | **RQ2** Verifiable Auditability | Can authenticated, tamper-evident records prevent concealment of adversarial behaviour? | A, B, D |
-| **RQ3** Provable Containment | Can operational damage from corrupted agents be formally bounded? | A, E, F, G |
+| **RQ3** Provable Containment | Can operational damage from corrupted agents be formally bounded? | A, E, F, G, H |
 | **RQ4** Reproducible Evaluation | Can the properties be decided by deterministic log queries and certificate extraction? | B, C, FP |
 
 ---
@@ -45,7 +46,8 @@ games of the paper:
 │                             containment, isolation) + live evaluator.  Standard library only.
 ├── formal_verification.py    Typed log semantics, certificate extraction (Algorithm 1),
 │                             Game 1–3 verifiers, reproducibility runner.  Standard library only.
-├── evaluate_rq.py            RQ1–RQ4 evaluation harness — Exp-A … Exp-G.  Standard library only.
+├── evaluate_rq.py            RQ1–RQ4 evaluation harness — Exp-A … Exp-H.  Standard library only.
+├── reproduce_paper_example.py  Recomputes the worked certificate example quoted in the paper.
 ├── evaluation.tex            Evaluation section of the paper (source of the reported numbers).
 │
 ├── main_agent.py             MA  — orchestration                       (port 9000)
@@ -59,12 +61,13 @@ games of the paper:
 ├── sub8_agent.py             SA8 — cross-validation                    (port 9008)
 ├── api_gateway.py            JWT auth, RBAC, agent proxy, audit log    (port 8000)
 │
-├── common/                   20 shared modules (auth, audit logging, validators, MITRE index, …)
-├── tests/                    880 tests — unit, agent, and integration
+├── common/                   21 shared modules (auth, audit logging, validators, MITRE index, …)
+├── tests/                    882 unit/agent tests + 52 integration tests
 ├── reference_results/        Reference outputs to diff your run against (see §6)
 ├── start.sh                  Boots the full agent system in dependency order
 ├── docker-compose.yml        Containerised deployment
 ├── CLAUDE.md                 Design document: threat model, theorems, architecture (Japanese)
+│                             — describes the same 9-agent configuration as the code
 ├── CHANGELOG.md              Full development history
 └── AUDIT_LOG_README.md       Audit-log format and verification procedure
 ```
@@ -107,10 +110,6 @@ Every other edge is denied and logged. The authoritative definitions are
 `DEFAULT_COMMUNICATION_GRAPH`, `DEFAULT_CAPABILITY_MAP` and `AGENT_DEFINITIONS` in
 `agent_security.py`, and the boot order in `start.sh`.
 
-> `CLAUDE.md` is the original design document and still describes an earlier 6-agent configuration
-> in some sections. **This README reflects the implemented 9-agent system**; where the two disagree,
-> the code and this README are authoritative.
-
 ---
 
 ## 3. Requirements
@@ -124,9 +123,9 @@ Every other edge is denied and logged. The authoritative definitions are
 | `nmap` | not required | required |
 | OS | Linux / macOS / Windows | Linux (verified on Ubuntu, kernel 6.8) |
 
-The offline path — which produces every number in Exp-A, C, D, E, F, FP and G — deliberately
+The offline path — which produces every number in Exp-A, C, D, E, F, FP, G and H — deliberately
 depends on nothing but the Python standard library, so it can be reproduced on any machine
-without credentials.
+without credentials. Only Exp-B (live cross-validation) needs the running agent system.
 
 ---
 
@@ -169,8 +168,8 @@ No secret is stored in this repository; `.env` is git-ignored.
 python3 evaluate_rq.py --exp all --skip-live --trials 100 --seed 42
 ```
 
-This runs Exp-A, C, D, E, F, FP and G exactly as reported in the paper and writes a JSON report to
-`./reports/evaluate_rq_<timestamp>.json`. It completes in **about 20 seconds** on a modern laptop
+This runs Exp-A, C, D, E, F, FP, G and H exactly as reported in the paper and writes a JSON report
+to `./reports/evaluate_rq_<timestamp>.json`. It completes in **about 25 seconds** on a modern laptop
 (single-threaded, no network). Use `--trials 10` for an even faster smoke test.
 
 ### 5.2 Individual experiments
@@ -183,6 +182,7 @@ python3 evaluate_rq.py --exp E  --trials 100             # 27 policy params × 3
 python3 evaluate_rq.py --exp F  --trials 100             # ablation, 6 conditions
 python3 evaluate_rq.py --exp FP                          # false-positive analysis
 python3 evaluate_rq.py --exp G                           # horizon scaling T ∈ {5,10,20,50}
+python3 evaluate_rq.py --exp H  --trials 100             # propagation bound, 5 placements
 ```
 
 ### 5.3 Standalone framework demonstrations
@@ -192,20 +192,32 @@ python3 agent_security.py                                        # 5 offline sce
 python3 formal_verification.py --mode offline --adversary SA2    # certificate + Games 1–3
 python3 formal_verification.py --mode reproducibility \
         --adversary SA2 --trials 5                               # N-trial protocol
+python3 reproduce_paper_example.py                               # the paper's worked certificate
+```
+
+`reproduce_paper_example.py` recomputes the single trial quoted in the evaluation section
+(adversary SA2, byzantine, seed 42) and prints the indicator vectors extracted by Algorithm 1:
+
+```
+Z (accepted)  : [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1]
+U (unsafe)    : [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]
+I (isolated)  : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+B_T~ = 4.0000,  B_T = 4.0000,  Delta = 2.6667,  slack = 1.3333
 ```
 
 ### 5.4 Experiment → RQ → paper mapping
 
-| Exp | Scale | Answers | Key output field |
-| --- | --- | --- | --- |
-| **A** Offline formal verification | 52 adversary configs × 100 seeds = 5,200 trials | RQ1–RQ3 | `exp_a.cells` |
-| **B** Live cross-validation | 5 configurations against running agents | RQ1–RQ4 | `exp_b.results` |
-| **C** Overhead + reproducibility | 8 operations × 1,000 iterations; 5 seeds | RQ4 | `exp_c`, `exp_c_reproducibility` |
-| **D** Active tamper resistance | 5 attacks × 3 log sizes × 50 repeats = 750 tests | RQ2 | `exp_d.overall_detection_rate` |
-| **E** Budget sensitivity | 27 policy combos × 3 placements = 81 configs | RQ3 | `exp_e.broken_count` |
-| **F** Ablation | 6 conditions | RQ3 | `exp_f.results` |
-| **FP** False positives | 30 adversary-free trials | RQ1, RQ4 | `exp_fp` |
-| **G** Scaling | T ∈ {5, 10, 20, 50} | RQ3, RQ4 | `exp_g.results` |
+| Exp | Scale | Answers | Paper table | Key output field |
+| --- | --- | --- | --- | --- |
+| **A** Offline formal verification | 52 adversary configs × 100 seeds = 5,200 trials | RQ1–RQ3 | Exp-A results | `exp_a.cells` |
+| **B** Live cross-validation | 5 configurations against running agents | RQ1–RQ4 | Live evaluation | `exp_b.results` |
+| **C** Overhead + reproducibility | 8 operations × 1,000 iterations; 5 seeds | RQ4 | Reproducibility, Performance overhead | `exp_c`, `exp_c_reproducibility` |
+| **D** Active tamper resistance | 5 attacks × 3 log sizes × 50 repeats = 750 tests | RQ2 | Active tamper resistance | `exp_d.overall_detection_rate` |
+| **E** Budget sensitivity | 27 policy combos × 3 placements = 81 configs | RQ3 | Budget sensitivity | `exp_e.broken_count` |
+| **F** Ablation | 6 conditions | RQ3 | Ablation study | `exp_f.results` |
+| **FP** False positives | 30 adversary-free trials (270 agent checks) | RQ1, RQ4 | (in-text) | `exp_fp` |
+| **G** Scaling | T ∈ {5, 10, 20, 50} | RQ3, RQ4 | Scaling with horizon | `exp_g.results` |
+| **H** Propagation bound | 5 placements × 4 behaviours × 100 trials = 2,000 trials | RQ3 | Propagation-bound validation | `exp_h.results` |
 
 Policy coefficients are fixed at `β = 1.0`, `γ = 2.0`, `η = 1.5`, containment tolerance
 `ε = 0.05`, base seed `42`.
@@ -221,7 +233,7 @@ Policy coefficients are fixed at `β = 1.0`, `γ = 2.0`, `η = 1.5`, containment
 | `evaluate_rq_all_reference.json` | `evaluate_rq.py --exp all --skip-live --trials 100 --seed 42` |
 | `formal_verification_reference.json` | `formal_verification.py --mode offline --adversary SA2` |
 | `formal_verification_repro_reference.json` | `formal_verification.py --mode reproducibility --adversary SA2 --trials 5` |
-| `live_zt_eval_reference.json` | `agent_security.py --live --adversary SA2` |
+| `live_L1_SA2_byzantine.json` … `live_L5_SA2_SA4_byzantine.json` | the five live runs (L1–L5) reported for Exp-B, each `agent_security.py --live …` |
 
 Headline numbers your run must match:
 
@@ -229,17 +241,20 @@ Headline numbers your run must match:
 | --- | --- |
 | Access-safety pass rate (Exp-A, 52 configs) | **1.0** — zero unauthorized executions |
 | Auditability pass rate (Exp-A) | **1.0** — HMAC and chain validity 1.0 |
-| Containment pass rate (Exp-A) | **1.0**, violation frequency **0.0** |
-| Tamper detection (Exp-D) | **750 / 750 = 1.0**, 95% Wilson CI **[0.9949, 1.0]** |
+| Containment pass rate (Exp-A) | **1.0**, violation frequency **0.0**, `max(Δ − B_T) = 0.00` |
+| Mean damage / budget (Exp-A, SA2) | **Δ̄ = 3.4233**, **B̄_T = 4.5325** |
+| Tamper detection (Exp-D) | **750 / 750 = 1.0**, 95% Clopper–Pearson CI **[0.9951, 1.0]** |
 | Budget sensitivity (Exp-E) | **0 / 81** configurations broken |
-| Ablation (Exp-F) | containment rate **1.0** in all 6 conditions |
+| Ablation (Exp-F) | containment rate **1.0** in all 6 conditions; Δ̄ rises **4.860 → 27.744** when the allowlist is removed |
 | False positives (Exp-FP) | **0 / 270** checks; false anomaly rate **0.0** |
-| Live evaluation (`--adversary SA2`) | **47 / 47** scenarios PASS |
+| Propagation bound (Exp-H) | **2,000 / 2,000** trials satisfy `R_obs ≤ R_allow` |
+| Live evaluation (Exp-B, L1–L5) | **425 / 425** scenarios PASS (79 + 79 + 79 + 79 + 109) |
 
 ### Determinism
 
-Exp-A, D, E and F are **bit-for-bit deterministic**: two runs with the same `--seed` produce
-byte-identical JSON for those sections. Verify with:
+Every verdict-bearing field is deterministic. Exp-A, D, E, F and H are **bit-for-bit
+reproducible**: two runs with the same `--seed` produce byte-identical JSON for those sections.
+Verify with:
 
 ```bash
 python3 evaluate_rq.py --exp all --skip-live --trials 100 --seed 42 --output-dir /tmp/run1
@@ -248,7 +263,7 @@ python3 - <<'PY'
 import json, glob
 a = json.load(open(glob.glob('/tmp/run1/*.json')[0]))
 b = json.load(open(glob.glob('/tmp/run2/*.json')[0]))
-for k in ("exp_a", "exp_d", "exp_e", "exp_f"):
+for k in ("exp_a", "exp_d", "exp_e", "exp_f", "exp_h", "exp_c_reproducibility"):
     print(k, "identical:", json.dumps(a[k], sort_keys=True) == json.dumps(b[k], sort_keys=True))
 PY
 ```
@@ -264,12 +279,40 @@ Two categories of field are *not* bit-reproducible, by nature rather than by def
 
 All pass/fail verdicts and all certificate contents `(Z, U, I, B_T)` are deterministic.
 
+### Known deviation from the published Exp-E table
+
+The Exp-E summary row in the paper (`B̄_T` min/max/mean = `0.19 / 16.74 / 4.82`, `Δ̄` =
+`0.01 / 11.56 / 3.29`, `B̄_T − Δ̄` = `0.23 / 5.35 / 1.58`) was produced before the seed derivation
+in `run_exp_e` was made process-independent. It used Python's built-in `hash()` on the placement
+name, which is salted per interpreter process (`PYTHONHASHSEED`), so the swept seeds — and hence
+these min/max/mean figures — changed from run to run. `_stable_seed()` (SHA-256 based) replaces it,
+and this repository now reports the fixed values:
+
+| Metric | Min | Max | Mean |
+| --- | --- | --- | --- |
+| `B̄_T` | 0.18 | 17.66 | 4.80 |
+| `Δ̄` | 0.01 | 12.68 | 3.29 |
+| `B̄_T − Δ̄` | 0.22 | 5.38 | 1.56 |
+
+The conclusion drawn from Exp-E is unchanged: containment holds in **0 / 81** broken configurations,
+and it now holds identically on every run. No other experiment is affected — Exp-A, C, D, F, FP, G
+and H reproduce the published tables exactly.
+
 ---
 
 ## 7. Live reproduction (Exp-B) — requires AWS Bedrock and `nmap`
 
-Live evaluation boots the nine real agent processes and drives them through six phases, checking
-the enforcement layer against a running system.
+Live evaluation boots the nine real agent processes and drives them through the four phases of the
+paper (initialisation, normal operation, adversarial injection, post-hoc verification), checking the
+enforcement layer against a running system. The five configurations reported as L1–L5 are:
+
+| Label | Adversary | Behaviour | Scenarios |
+| --- | --- | --- | --- |
+| L1 | SA2 | byzantine | 79 / 79 |
+| L2 | SA2 | stealth | 79 / 79 |
+| L3 | SA2 | data poisoning | 79 / 79 |
+| L4 | SA2 | tool misuse | 79 / 79 |
+| L5 | SA2 + SA4 | byzantine | 109 / 109 |
 
 ```bash
 # Boot the whole system (API gateway + 9 agents)
@@ -288,7 +331,9 @@ python3 agent_security.py --live --adversary SA2 --type tool_misuse
 python3 evaluate_rq.py --exp B
 ```
 
-Reports land in `reports/live_zt_eval_<timestamp>.json`.
+Reports land in `reports/live_zt_eval_<timestamp>.json`; compare them against
+`reference_results/live_L*.json`. Compromised agents are driven to trust `0.000` and isolated, while
+honest agents show only benign drift — `trust_scores_final` in the report records both.
 
 `AgentProcessManager` locates the agents in this repository and spawns them with the interpreter
 that is running the script. Override with `ZT_AGENT_DIR` / `ZT_VENV_PYTHON` if your layout differs.
@@ -328,8 +373,9 @@ pytest -m "not requires_network and not requires_aws"      # skip credentialed t
 ```
 
 Verified result in a clean virtualenv built from `requirements.txt` + `requirements-dev.txt`:
-**878 passed, 2 skipped** (66% statement coverage). Two tests are marked
-`requires_network` / `requires_aws` and are deselected by the filter above.
+**878 passed, 4 skipped** for the unit and agent suites (66% statement coverage), and
+**50 passed, 2 skipped, 2 deselected** for the integration suite. The deselected tests are marked
+`requires_network` / `requires_aws`.
 
 CI (`.github/workflows/test.yml`) runs the same suite on Python 3.10, 3.11 and 3.12, plus
 `flake8` / `black` / `isort` and `bandit` / `safety`.
@@ -340,7 +386,7 @@ CI (`.github/workflows/test.yml`) runs the same suite on Python 3.10, 3.11 and 3
 
 The results in `reference_results/` and the reproduction steps above were verified on:
 
-- Ubuntu Linux, kernel 6.8.0
+- Ubuntu 22.04, kernel 6.8.0 — AMD Ryzen 7 5800X, 128 GB RAM (the machine reported in the paper)
 - Python 3.12.3
 - Offline experiments: standard library only, no network access
 - Live experiments: AWS Bedrock `global.amazon.nova-2-lite-v1:0`, region `ap-northeast-1`, `nmap` 7.x
@@ -362,8 +408,13 @@ The results in `reference_results/` and the reproduction steps above were verifi
 5. **Generated artifacts are git-ignored** (`logs/`, `reports/`, `audit_logs/`, `data/`). A fresh
    clone starts empty and regenerates them; `reference_results/` is the committed baseline.
 6. **The system under evaluation is the 9-agent configuration documented in [§2](#the-9-agents).**
-   `CLAUDE.md` retains descriptions of an earlier 6-agent design; the code, `start.sh` and this
-   README are authoritative.
+7. **The Exp-E summary figures in the published table differ slightly** from what this code now
+   produces, because the seed derivation was made process-independent — see
+   [§6 Known deviation](#known-deviation-from-the-published-exp-e-table). The Exp-E conclusion
+   (0/81 broken) is unchanged.
+8. **Damage `Δ` is derived from the realized propagation ratio** measured over the authenticated
+   log (`_compute_framework_damage`), not from a synthetic random draw, so it reflects enforcement
+   effectiveness rather than an assumed distribution.
 
 ---
 
@@ -403,10 +454,6 @@ SA1, SA5, SA7 → 送信なし（受信のみ）
 SA2 / SA4 に限定するという権限分離を採っています。定義の実体は `agent_security.py` の
 `DEFAULT_COMMUNICATION_GRAPH` / `DEFAULT_CAPABILITY_MAP` / `AGENT_DEFINITIONS` と `start.sh` です。
 
-> `CLAUDE.md` は初期の設計文書であり、一部に旧6エージェント構成の記述が残っています。
-> **実装・評価の対象は本 README に記載の9エージェント構成**であり、記述が食い違う場合は
-> コードと本 README が正となります。
-
 ### オフライン追試（認証情報・ネットワーク不要）
 
 Python 3.10 以降のみで実行できます。外部パッケージは不要です。
@@ -415,25 +462,35 @@ Python 3.10 以降のみで実行できます。外部パッケージは不要�
 git clone https://github.com/NobuyukiSUGIO/CTMf.git
 cd CTMf
 
-# 論文の全オフライン実験（Exp-A, C, D, E, F, FP, G）を再現
+# 論文の全オフライン実験（Exp-A, C, D, E, F, FP, G, H）を再現（約25秒）
 python3 evaluate_rq.py --exp all --skip-live --trials 100 --seed 42
 
-# 短時間の動作確認（約2分）
+# 短時間の動作確認
 python3 evaluate_rq.py --exp all --skip-live --trials 10
 
 # ゼロトラストフレームワーク単体のデモ
 python3 agent_security.py
 python3 formal_verification.py --mode offline --adversary SA2
+
+# 論文中の証明書の計算例（SA2, byzantine, seed 42）を再計算
+python3 reproduce_paper_example.py
 ```
 
 結果は `./reports/evaluate_rq_<timestamp>.json` に出力されます。
 `reference_results/evaluate_rq_all_reference.json` が論文で用いた基準値です。
 アクセス安全性・監査可能性・封じ込めの合格率はいずれも **1.0**、改ざん検知は **750/750**、
-予算感度解析は **81 構成すべてで破綻なし**、誤検知は **0/270** となります。
+予算感度解析は **81 構成すべてで破綻なし**、誤検知は **0/270**、
+伝播境界の検証は **2,000/2,000 試行で `R_obs ≤ R_allow`** となります。
 
-Exp-A / D / E / F は `--seed 42` を指定すれば実行のたびに完全に同一の JSON を出力します。
+Exp-A / D / E / F / H は `--seed 42` を指定すれば実行のたびに完全に同一の JSON を出力します。
 実行時間に依存する測定値（Exp-C のベンチマーク、Exp-G の証明書抽出時間、Exp-FP の信頼度ドリフト）
 のみハードウェア依存で変動しますが、判定結果（合格率・検知率・誤検知率）はすべて決定的です。
+
+なお **Exp-E の要約値（最小・最大・平均）のみ論文の表と僅かに異なります**。
+論文の値は、シード導出に処理系ごとに変わる組み込み `hash()` を用いていた時点の実行結果であり、
+本リポジトリでは SHA-256 ベースの `_stable_seed()` に置き換えて再現性を確保しています。
+詳細は [§6 Known deviation](#known-deviation-from-the-published-exp-e-table) を参照してください。
+封じ込めが **81 構成すべてで成立（破綻 0/81）** という結論は変わりません。
 
 ### ライブ追試（AWS Bedrock 認証情報と nmap が必要）
 
@@ -443,9 +500,11 @@ pip install -r requirements.txt
 cp .env.example .env      # JWT_SECRET_KEY を設定（openssl rand -hex 32）
 
 ./start.sh                                        # 9エージェント＋API Gateway を起動
-python3 agent_security.py --live --adversary SA2  # ライブ評価（47シナリオ）
-python3 evaluate_rq.py --exp B                    # Exp-B
+python3 agent_security.py --live --adversary SA2  # ライブ評価（L1: 79シナリオ）
+python3 evaluate_rq.py --exp B                    # Exp-B（L1〜L5、計425シナリオ）
 ```
+
+論文で報告した L1〜L5 の実行結果は `reference_results/live_L*.json` に収録しています。
 
 nmap のスキャン対象は `common/validators.py` のサブネット許可リストで制限されています。
 **必ず自身が許可を得た対象のみをスキャンしてください。**
@@ -457,7 +516,8 @@ pip install -r requirements-dev.txt
 pytest -m "not requires_network and not requires_aws"
 ```
 
-クリーンな仮想環境で **878 passed, 2 skipped** を確認済みです。
+クリーンな仮想環境で単体・エージェントテスト **878 passed, 4 skipped**、
+結合テスト **50 passed, 2 skipped** を確認済みです。
 
 ---
 

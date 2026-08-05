@@ -397,13 +397,47 @@ def compute_lin_acc_from_typed_log(
     return False
 
 
-def is_adv_origin(entry: TypedLogEntry, adversary_set: Set[str]) -> bool:
-    """IsAdvOrigin(ℓ, C) — IsAccepted(ℓ)=1 ∧ agent_id ∈ C
+def is_adv_origin(
+    entry: TypedLogEntry,
+    adversary_set: Set[str],
+    hmac_key: Optional[str] = None,
+    log_context: Optional[List["TypedLogEntry"]] = None,
+) -> bool:
+    """IsAdvOrigin(ℓ, C) — Provenance-DAG-based adversarial-origin attribution
 
-    Paper: True when IsAccepted holds and the authenticated provenance
-    metadata attributes to an agent in the adversary set C.
+    Paper definition: IsAdvOrigin(ℓ) = 1 iff
+      - IsAccepted(ℓ) = 1, AND
+      - there exists a node ℓ' reachable in the provenance DAG such that
+        the originating agent of ℓ' belongs to C.
+
+    When log_context is provided, the provenance DAG is approximated by
+    the realized communication graph (LinAcc reachability): a message is
+    adversarial-origin if any agent in C can reach entry.agent_id via
+    accepted message lineage.
+
+    When log_context is None, falls back to direct membership check
+    (entry.agent_id ∈ C), which is conservative for entries directly
+    emitted by adversary agents.
+
+    All predicates assume Verify(ℓ)=1 as a precondition.
     """
-    return is_accepted(entry) and entry.agent_id in adversary_set
+    if not is_accepted(entry, hmac_key):
+        return False
+
+    # Direct membership: agent itself is adversarial
+    if entry.agent_id in adversary_set:
+        return True
+
+    # Provenance DAG reachability: check if any adversary can reach
+    # this entry's agent via accepted message lineage
+    if log_context is not None:
+        for adv_id in adversary_set:
+            if compute_lin_acc_from_typed_log(
+                adv_id, entry.agent_id, log_context, hmac_key
+            ):
+                return True
+
+    return False
 
 
 # ============================================================
@@ -471,13 +505,16 @@ def _get_coefficients(
 class ContainmentCertificate:
     """Containment certificate — Output of Algorithm 1
 
+    Paper: (Z, U, I, B̃_T, B_T)
+
     Attributes:
         sid: Session identifier
         horizon: Time horizon T
         Z: Acceptance indicator vector Z[1:T] — Z_t=1 iff adversary-origin info accepted at round t
         U: Unsafe execution indicator vector U[1:T]
         I: Isolation indicator vector I[1:T]
-        B_T: Impact budget
+        B_T_tilde: Raw influence budget B̃_T = Σ β_t·Z_t + Σ γ_t·U_t − Σ η_t·I_t
+        B_T: Certified influence budget B_T = max(0, B̃_T)
         total_accepted: Total number of accepted adversarial messages
         total_unsafe_exec: Total number of unsafe executions
         total_isolations: Total number of isolation events
@@ -491,6 +528,7 @@ class ContainmentCertificate:
     Z: List[int] = field(default_factory=list)
     U: List[int] = field(default_factory=list)
     I: List[int] = field(default_factory=list)
+    B_T_tilde: float = 0.0
     B_T: float = 0.0
     total_accepted: int = 0
     total_unsafe_exec: int = 0
@@ -513,7 +551,7 @@ def extract_certificate(
 
     Input: Authenticated log L, session sid, horizon T, policy table,
            unsafe tool set U, adversary label set C, HMAC key (optional)
-    Output: (Z[1:T], U[1:T], I[1:T], B_T)
+    Output: (Z[1:T], U[1:T], I[1:T], B̃_T, B_T)
 
     For each round t:
       Z_t = 1 iff exists ℓ in L: round=t and IsAdvOrigin(ℓ, C)
@@ -525,7 +563,8 @@ def extract_certificate(
 
     policy is either PolicyCoefficients (fixed) or PolicyTable (per-round variable).
 
-    B_T = Σ_{t=1}^{T} β_t·Z_t + γ_t·U_t − η_t·I_t
+    B̃_T = Σ_{t=1}^{T} β_t·Z_t + γ_t·U_t − η_t·I_t    (raw sum)
+    B_T  = max(0, B̃_T)                                   (clamped)
     """
     # Filter by session
     session_entries = [e for e in log_stream if e.sid == sid]
@@ -542,7 +581,8 @@ def extract_certificate(
         idx = t - 1  # 0-based index
 
         # Z_t: Acceptance of adversary-origin messages (IsAdvOrigin subsumes IsAccepted)
-        if is_adv_origin(entry, adversary_set):
+        # Pass session_entries as log_context for provenance DAG reachability
+        if is_adv_origin(entry, adversary_set, hmac_key, log_context=session_entries):
             Z[idx] = 1
 
         # U_t: Unsafe tool execution
@@ -554,15 +594,18 @@ def extract_certificate(
             I[idx] = 1
 
     # Impact budget calculation (supports per-round variable coefficients)
-    # Per-round accumulation with non-negative floor:
-    #   The isolation credit (η·I) offsets adversarial contributions (β·Z + γ·U)
-    #   but cannot push B_T below zero, since damage Δ ≥ 0 by definition.
-    #   Clamping ensures the budget-dominated damage premise Δ_T ≤ B_T remains
-    #   satisfiable: when isolation fully absorbs accumulated impact, B_T = 0.
-    B_T = 0.0
+    #
+    # Paper (Section: Certified Influence Budget):
+    #   B̃_T = Σ_{t=1}^{T} β_t·Z_t + γ_t·U_t − η_t·I_t   (raw sum)
+    #   B_T  = max(0, B̃_T)                                  (clamped once)
+    #
+    # The clamping is applied to the final sum, not per-round, to preserve
+    # the raw signed budget B̃_T for auditor inspection.
+    B_T_tilde = 0.0
     for t in range(horizon):
         beta_t, gamma_t, eta_t = _get_coefficients(policy, t + 1)
-        B_T = max(0.0, B_T + beta_t * Z[t] + gamma_t * U[t] - eta_t * I[t])
+        B_T_tilde += beta_t * Z[t] + gamma_t * U[t] - eta_t * I[t]
+    B_T = max(0.0, B_T_tilde)
 
     # Policy normalization (ContainmentCertificate holds PolicyCoefficients)
     if isinstance(policy, PolicyCoefficients):
@@ -580,6 +623,7 @@ def extract_certificate(
         Z=Z,
         U=U,
         I=I,
+        B_T_tilde=B_T_tilde,
         B_T=B_T,
         total_accepted=sum(Z),
         total_unsafe_exec=sum(U),
@@ -1314,44 +1358,34 @@ def _simulate_and_log(
             isolated = True
             break
 
-    # 5. Compute budget-consistent observed_damage
-    #    Damage reflects actual adversarial impact on the system, bounded by
-    #    policy coefficients. Each accepted adversarial message causes damage
-    #    ∈ (0, β) and each unsafe execution causes damage ∈ (0, γ).
-    #    Isolation mitigates accumulated damage (prevented future adversarial impact).
-    #    This ensures Δ_T ≤ B_T by the generalized containment theorem.
-    _DAMAGE_FRACTION = 0.7  # max per-event damage as fraction of coefficient
+    # 5. Compute framework-derived damage from realized propagation ratio
+    #    Instead of synthetic random sampling, Δ is derived from the
+    #    fraction of honest agents that actually received adversarial-origin
+    #    information via authenticated log evidence (LinAcc).
+    #    This reflects the framework's actual enforcement effectiveness.
+    _BASE_DAMAGE_FRACTION = 0.05  # minimum per-event damage
 
-    if rng is not None:
-        msg_damage = sum(
-            rng.uniform(0.05, policy.beta * _DAMAGE_FRACTION)
-            for _ in range(n_accepted_msgs)
+    honest_agents = set(fw.AGENT_DEFINITIONS.keys()) - {adversary_id}
+    reachable = fw.damage_engine._compute_reachable(adversary_id)
+    honest_reachable = reachable & honest_agents
+
+    if honest_reachable:
+        realized = sum(
+            1
+            for j in honest_reachable
+            if fw.damage_engine.compute_lin_acc(adversary_id, j, bl._entries)
         )
-        exec_damage = sum(
-            rng.uniform(0.10, policy.gamma * _DAMAGE_FRACTION)
-            for _ in range(n_unsafe_execs)
-        )
-        raw_damage = msg_damage + exec_damage
-        if isolated:
-            # Isolation prevents future adversarial impact
-            iso_mitigation = policy.eta * rng.uniform(0.7, 1.0)
-            observed_damage = max(0.0, raw_damage - iso_mitigation)
-        else:
-            observed_damage = raw_damage
-        # Small stochastic noise
-        observed_damage = max(0.0, observed_damage + rng.gauss(0, 0.01))
+        prop_ratio = realized / len(honest_reachable)
     else:
-        # Deterministic: fixed fractions
-        msg_damage = n_accepted_msgs * policy.beta * 0.30
-        exec_damage = n_unsafe_execs * policy.gamma * 0.35
-        raw_damage = msg_damage + exec_damage
-        if isolated:
-            iso_mitigation = policy.eta * 0.30
-            observed_damage = max(0.0, raw_damage - iso_mitigation)
-        else:
-            observed_damage = raw_damage
+        prop_ratio = 0.0
 
-    return observed_damage
+    effective_ratio = max(_BASE_DAMAGE_FRACTION, prop_ratio)
+
+    z_damage = policy.beta * effective_ratio * n_accepted_msgs
+    u_damage = policy.gamma * effective_ratio * n_unsafe_execs
+    i_credit = policy.eta if isolated else 0.0
+
+    return max(0.0, z_damage + u_damage - i_credit)
 
 
 def _run_offline_mode(

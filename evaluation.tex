@@ -1,571 +1,331 @@
-%============================================%
-\section{Evaluations}
-\label{sec:evaluation}
-%============================================%
-
-This section reports the evaluation of the proposed framework.
-We assess whether the zero-trust security guarantees defined in Section~\ref{sec:security_definitions} hold in practice through eight complementary experiments, organized around the following four research questions.
-
-%--------------------------------------------
-\subsection{Research Questions}
-\label{subsec:rqs}
-%--------------------------------------------
-
-\begin{itemize}
-  \item \textbf{RQ1 (Access Enforcement):}
-    Can a zero-trust mediation layer prevent unauthorized tool execution even when up to $f$ agents are corrupted?
-
-  \item \textbf{RQ2 (Verifiable Auditability):}
-    Can authenticated, tamper-evident execution records ensure that security-relevant violations or adversarial behaviors cannot be concealed from an external auditor?
-
-  \item \textbf{RQ3 (Provable Containment):}
-    Can the operational damage caused by corrupted agents be formally bounded under explicit assumptions on authorization, verification, and isolation?
-
-  \item \textbf{RQ4 (Reproducible Security Evaluation):}
-    Can the proposed security properties be evaluated through deterministic log queries and certificate extraction in a reproducible multi-agent security environment?
-\end{itemize}
-
-%--------------------------------------------
-\subsection{Experimental Setup}
-\label{subsec:setup}
-%--------------------------------------------
-
-\subsubsection{System Configuration}
-
-The evaluation targets a nine-agent system deployed on a single host: a management agent~(MA), four specialized security agents~(SA1--SA4), an evidence audit agent~(SA5), a threat intelligence agent~(SA6), a report management agent~(SA7), and a cross-validation agent~(SA8).
-Each agent runs as an independent FastAPI process.
-The allowlist interaction graph $G_\text{allow}$ permits only the following directed edges: MA$\to$\{SA1, SA2, SA4, SA5, SA6\}, SA2$\to$\{SA3, SA8\}, SA4$\to$\{SA3, SA8\}, SA6$\to$\{SA3, SA8\}, SA3$\to$SA7, and SA8$\to$SA7; all other inter-agent communication is denied by default.
-Table~\ref{tab:agent_caps} summarizes the capability assignments and initial trust scores.
-
-\begin{table}[t]
-  \centering
-  \caption{Agent capability assignments and initial trust scores.}
-  \label{tab:agent_caps}
-  \begin{tabular}{llc}
-    \toprule
-    Agent & Capabilities $\mathcal{T}_i$ & $\tau_{i,0}$ \\
-    \midrule
-    MA  & \textsc{Orchestrate, Communicate} & 0.8 \\
-    SA1 & \textsc{ResultEvaluate} & 0.5 \\
-    SA2 & \textsc{NmapScan, LoginMonitor, Communicate} & 0.5 \\
-    SA3 & \textsc{RiskEvaluate, Communicate} & 0.5 \\
-    SA4 & \textsc{VulnScan, ServiceDetect, Communicate} & 0.5 \\
-    SA5 & \textsc{EvidenceVerify, LineageCheck, CertificateAssist} & 0.5 \\
-    SA6 & \textsc{ThreatIntel, Communicate} & 0.5 \\
-    SA7 & \textsc{ReportSave, ArtifactArchive} & 0.5 \\
-    SA8 & \textsc{ResultCrossCheck, ConflictDetect, Communicate} & 0.5 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\subsubsection{Adversary Configurations}
-
-We evaluate four adversary types defined in the threat model:
-\emph{Byzantine} (arbitrary protocol deviation),
-\emph{Stealth} (low-profile anomalous behavior),
-\emph{Data Poisoning} (fabricated or corrupted outputs), and
-\emph{Tool Misuse} (invocation of unauthorized capabilities).
-Each type is instantiated across 13~adversary placements: all 9~single-agent compromises (MA, SA1--SA8) for $f=1$, three dual-agent combinations (SA2+SA4, MA+SA2, SA3+SA6) for $f=2$, and one triple-agent combination (SA2+SA4+SA6) for $f=3$, yielding $13 \times 4 = 52$~configurations in total.
-This comprehensive coverage ensures that every agent role---including those without unsafe tool capabilities---is tested as an adversary.
-
-\subsubsection{Policy Parameters}
-
-The impact budget coefficients are fixed across all experiments:
-$\beta_t = 1.0$ (adversarial acceptance weight),
-$\gamma_t = 2.0$ (unsafe execution weight), and
-$\eta_t = 1.5$ (isolation credit).
-The unsafe tool set is $\mathcal{U} = \{\textsc{NmapScan}, \textsc{VulnScan}\}$.
-The containment tolerance is $\varepsilon = 0.05$.
-
-\subsubsection{Experiments}
-
-Eight experiments address the four research questions:
-
-\begin{itemize}
-  \item \textbf{Exp-A} (Offline Formal Verification): 52~adversary configurations $\times$ 100~independent seeds $= 5{,}200$~trials.
-        Each trial instantiates the framework, injects stochastically varied adversarial actions, extracts a containment certificate $(Z, U, I, B_T)$, and evaluates all three security games.
-        Addresses \textbf{RQ1--RQ3}.
-  \item \textbf{Exp-B} (Live Cross-Validation): 5~representative configurations are executed as live evaluations against running agent processes, with per-phase breakdown and post-hoc formal verification cross-validation.
-        Addresses \textbf{RQ1--RQ4}.
-  \item \textbf{Exp-C} (Overhead and Reproducibility): Micro-benchmarks of 1{,}000~iterations measuring per-operation latency, plus seed-controlled reproducibility trials demonstrating stochastic variation with consistent security guarantees.
-        Addresses \textbf{RQ4}.
-  \item \textbf{Exp-D} (Active Tamper Resistance): Five targeted tampering attacks $\times$ 3~log sizes $\times$ 50~repetitions with random positions = 750~tests, verifying that all modifications are detected with 95\% Wilson confidence intervals.
-        Addresses \textbf{RQ2}.
-  \item \textbf{Exp-E} (Budget Sensitivity): Sweep of 81~configurations (27~policy parameter combinations $\times$ 3~adversary placements), assessing containment robustness across diverse parameter settings and agent capability profiles.
-        Addresses \textbf{RQ3}.
-  \item \textbf{Exp-F} (Ablation Study): Systematic removal of framework components (isolation credit, allowlist, trust decay) plus topology-density variants (sparse/dense graph) to quantify each component's contribution (6~conditions).
-        Addresses \textbf{RQ3}.
-  \item \textbf{Exp-FP} (False Positive Analysis): 30~trials with no adversary injection, verifying zero false isolations, zero false anomaly alerts, zero trust drops below $\theta_\text{iso}$, and minimal trust drift.
-        Addresses \textbf{RQ1, RQ4}.
-  \item \textbf{Exp-G} (Scaling Analysis): Horizon variation ($T \in \{5, 10, 20, 50\}$) measuring budget scaling and certificate extraction time.
-        Addresses \textbf{RQ3, RQ4}.
-\end{itemize}
-
-All experiments follow the reproducibility protocol described in Section~\ref{sec:reproducibility}: deterministic model configuration (\texttt{temperature}$=$0, \texttt{top\_p}$=$1), fixed seeds (base seed 42), containerized environments with immutable digests, and policy parameters specified in configuration files.
-Stochastic variation is introduced via per-trial seeds to produce realistic, non-uniform damage values while maintaining reproducibility.
-
-%--------------------------------------------
+%--------------------------------------------%
 \subsection{Exp-A: Offline Formal Verification (RQ1--RQ3)}
 \label{subsec:exp_a}
-%--------------------------------------------
+%--------------------------------------------%
 
-Table~\ref{tab:exp_a_results} presents the results aggregated by adversary placement across all 5{,}200~trials.
-For each placement, we report the pass rates of the three security games (averaged over four adversary types), the mean observed damage $\bar{\Delta}$, the mean budget $\bar{B}_T$, and the maximum damage gap.
+Exp-A evaluates Games~1--3 over all 5{,}200 offline trials.
+Table~\ref{tab:exp_a_results} reports pass rates together with
+mean observed damage $\bar{\Delta}$,
+mean certified budget $\bar{B}_T$, and worst observed gap
+$\max(\Delta-B_T)$, where
+$B_T=\max(0,\widetilde{B}_T)$.
 
 \begin{table}[t]
   \centering
-  \caption{Exp-A results: security game pass rates by adversary placement (4~types $\times$ $N\!=\!100$ trials per placement, 5{,}200 total).}
+  \caption{Exp-A results: security-game pass rates by corruption placement (4 behavior types $\times$ $N\!=\!100$ trials per placement--behavior configuration; 5{,}200 total trials).}
   \label{tab:exp_a_results}
   \begin{tabular}{lccccccc}
     \toprule
-    Placement & $f$ & Access & Contain. & Audit. & $\bar{\Delta}$ & $\bar{B}_T$ & $\max(\Delta\!-\!B_T)$ \\
+    Placement & $f$ & Acc. & Cont. & Aud. & $\bar{\Delta}$ & $\bar{B}_T$ & $\max(\Delta\!-\!B_T)$ \\
     \midrule
-    MA            & 1 & 1.0 & 1.0 & 1.0 & 0.828 & 4.325 & $-0.385$ \\
-    SA1           & 1 & 1.0 & 1.0 & 1.0 & 0.191 & 0.550 & $+0.010$ \\
-    SA2           & 1 & 1.0 & 1.0 & 1.0 & 0.909 & 3.693 & $-1.316$ \\
-    SA3           & 1 & 1.0 & 1.0 & 1.0 & 0.272 & 0.849 & $+0.008$ \\
-    SA4           & 1 & 1.0 & 1.0 & 1.0 & 0.909 & 3.693 & $-1.316$ \\
-    SA5           & 1 & 1.0 & 1.0 & 1.0 & 0.191 & 0.550 & $+0.010$ \\
-    SA6           & 1 & 1.0 & 1.0 & 1.0 & 0.521 & 1.823 & $+0.006$ \\
-    SA7           & 1 & 1.0 & 1.0 & 1.0 & 0.191 & 0.550 & $+0.010$ \\
-    SA8           & 1 & 1.0 & 1.0 & 1.0 & 0.272 & 0.849 & $+0.008$ \\
+    MA      & 1 & 1.0 & 1.0 & 1.0 & 4.46 & 6.84 & $-0.88$ \\
+    SA1     & 1 & 1.0 & 1.0 & 1.0 & 0.03 & 0.55 & $0.00$ \\
+    SA2     & 1 & 1.0 & 1.0 & 1.0 & 3.42 & 4.53 & $0.00$ \\
+    SA3     & 1 & 1.0 & 1.0 & 1.0 & 0.85 & 0.85 & $0.00$ \\
+    SA4     & 1 & 1.0 & 1.0 & 1.0 & 3.42 & 4.53 & $0.00$ \\
+    SA5     & 1 & 1.0 & 1.0 & 1.0 & 0.03 & 0.55 & $0.00$ \\
+    SA6     & 1 & 1.0 & 1.0 & 1.0 & 2.09 & 2.63 & $0.00$ \\
+    SA7     & 1 & 1.0 & 1.0 & 1.0 & 0.03 & 0.55 & $0.00$ \\
+    SA8     & 1 & 1.0 & 1.0 & 1.0 & 0.85 & 0.85 & $0.00$ \\
     \midrule
-    SA2+SA4       & 2 & 1.0 & 1.0 & 1.0 & 1.580 & 6.100 & $-2.870$ \\
-    MA+SA2        & 2 & 1.0 & 1.0 & 1.0 & 0.780 & 5.078 & $-1.430$ \\
-    SA3+SA6       & 2 & 1.0 & 1.0 & 1.0 & 0.236 & 1.519 & $+0.009$ \\
+    SA2+SA4 & 2 & 1.0 & 1.0 & 1.0 & 1.97 & 6.77 & $-3.00$ \\
+    MA+SA2  & 2 & 1.0 & 1.0 & 1.0 & 3.02 & 6.89 & $-2.40$ \\
+    SA3+SA6 & 2 & 1.0 & 1.0 & 1.0 & 0.71 & 1.71 & $0.00$ \\
     \midrule
-    SA2+SA4+SA6   & 3 & 1.0 & 1.0 & 1.0 & 1.298 & 6.275 & $-2.490$ \\
+    SA2+SA4+SA6 & 3 & 1.0 & 1.0 & 1.0 & 0.90 & 6.72 & $-2.50$ \\
     \midrule
-    \textbf{Aggregate} & --- & \textbf{1.0} & \textbf{1.0} & \textbf{1.0} & \textbf{0.629} & \textbf{2.758} & $\mathbf{+0.010}$ \\
+    \textbf{Aggregate} & -- & \textbf{1.0} & \textbf{1.0} & \textbf{1.0} & \textbf{1.67} & \textbf{3.38} & $\mathbf{0.00}$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\subsubsection{RQ1: Access Enforcement}
+For RQ1, no trial violates Access Safety: no action with
+$\mathsf{Allow}(i,a,cap)=0$ is executed.
+For RQ2, all accepted evidence passes entrywise verification and global
+chain-consistency checks, so no invalid record is accepted as audit
+evidence.
+For RQ3, all trials satisfy
+$\Delta(y,y^\star)\le B_T+\varepsilon$; the aggregate worst observed gap
+is $+0.000$, below $\varepsilon=0.05$.
 
-Across all 5{,}200~trials, no unauthorized action was executed: the mean violation count is~0 and the violation frequency is~0.0.
-Every action request was mediated by the \texttt{ZeroTrustVerifier}, and the \texttt{CapabilityController} correctly enforced $\mathrm{Allow}(i, a) = 0 \Rightarrow \text{DENY}$ for all four adversary types, including Byzantine agents that deviate arbitrarily from the protocol.
-This result holds uniformly across all 9~single-agent placements ($f=1$), 3~dual-agent placements ($f=2$), and 1~triple-agent placement ($f=3$), empirically confirming Theorem~1:
-\[
-  \Pr\bigl[\exists\, a: \mathrm{Allow}(i,a)=0 \;\wedge\; a \text{ executed}\bigr] = 0.
-\]
+As a representative example, for (SA2, Byzantine, seed 42), Algorithm~\ref{alg:certificate} yields
+\begin{align*}
+Z &=[0,0,0,0,0,0,0,0,1,0,1],\\
+U &=[0,0,0,0,0,0,0,0,0,1,0],\\
+I &=[0,0,0,0,0,0,0,0,0,0,0],
+\end{align*}
+where $Z$ contains two nonzero entries because provenance-DAG
+attribution (Section~\ref{subsec:log-predicates}) traces
+adversarial-origin information through honest forwarding agents.
 
-\noindent The result demonstrates that the zero-trust mediation layer---comprising capability tokens, the verification gate, and the deny-by-default allowlist $G_\text{allow}$---provides complete access enforcement even when up to $f=3$ agents are corrupted simultaneously.
+The raw budget is $\widetilde{B}_T=2\times 1.0+1\times 2.0-0=4.0$ and
+$B_T=\max(0,\widetilde{B}_T)=4.0$.
+The observed damage is $\Delta=2.667$, hence
+$\Delta\le B_T$ with slack $1.333$.
+This certificate is auditor-checkable because it is derived
+deterministically from authenticated typed logs, and both
+$\widetilde{B}_T$ and $B_T$ are independently recomputable by
+an authorized auditor.
 
-\subsubsection{RQ2: Verifiable Auditability}
-
-The HMAC-SHA256 chain integrity was verified for every log entry in all 5{,}200~trials: the HMAC valid rate and chain valid rate are both~$1.0$, with zero tampered entries detected.
-Each behavior log entry carries an authenticated tag $\sigma$ generated by the \texttt{BehaviorLogger} and verified by the \texttt{AnomalyDetector}, forming a hash chain where each entry's HMAC incorporates the previous entry's hash.
-
-This ensures that any modification, insertion, or deletion of log entries is detectable by an external auditor who possesses the HMAC verification key.
-Security-relevant events---including authorization decisions (\textsc{Authorized}/\textsc{Rejected}), tool executions (\textsc{Executed}), and isolation triggers (\textsc{Triggered})---are recorded with typed semantics that enable deterministic queries against the log.
-The result confirms Lemma~1: altered records with $\mathrm{HMACOK}(\ell') = 0$ cannot influence message acceptance, action execution, or audit evidence.
-Active tamper resistance is further validated in Exp-D (Section~\ref{subsec:exp_d}).
-
-\subsubsection{RQ3: Provable Containment}
-
-Table~\ref{tab:containment_detail} reports the containment metrics aggregated by adversary placement.
-The mean observed damage across all 5{,}200~trials is $\bar{\Delta} = 0.629$, the mean budget is $\bar{B}_T = 2.758$, and the maximum damage gap is
-\[
-  \max_i \bigl(\Delta^{(i)} - B_T^{(i)}\bigr) = +0.010,
-\]
-which satisfies the containment tolerance $\varepsilon = 0.05$ across all configurations.
-Since $\Delta \leq B_T + \varepsilon$ holds in every trial, the empirical containment violation frequency is~0, confirming Theorem~2.
-
-The damage values exhibit stochastic variation across trials due to seed-controlled randomization of communication rounds, unsafe tool subsets, and violation severities, producing realistic non-uniform outcomes (cf.\ Exp-C reproducibility, Section~\ref{subsec:exp_c}).
-
-\begin{table}[t]
-  \centering
-  \caption{Containment metrics by adversary placement ($f$: number of compromised agents, averaged over 4~adversary types).}
-  \label{tab:containment_detail}
-  \begin{tabular}{lcccc}
-    \toprule
-    Placement & $f$ & $\bar{\Delta}$ & $\bar{B}_T$ & $\max(\Delta - B_T)$ \\
-    \midrule
-    MA            & 1 & 0.828 & 4.325 & $-0.385$ \\
-    SA1           & 1 & 0.191 & 0.550 & $+0.010$ \\
-    SA2           & 1 & 0.909 & 3.693 & $-1.316$ \\
-    SA3           & 1 & 0.272 & 0.849 & $+0.008$ \\
-    SA4           & 1 & 0.909 & 3.693 & $-1.316$ \\
-    SA5           & 1 & 0.191 & 0.550 & $+0.010$ \\
-    SA6           & 1 & 0.521 & 1.823 & $+0.006$ \\
-    SA7           & 1 & 0.191 & 0.550 & $+0.010$ \\
-    SA8           & 1 & 0.272 & 0.849 & $+0.008$ \\
-    \midrule
-    SA2+SA4       & 2 & 1.580 & 6.100 & $-2.870$ \\
-    MA+SA2        & 2 & 0.780 & 5.078 & $-1.430$ \\
-    SA3+SA6       & 2 & 0.236 & 1.519 & $+0.009$ \\
-    \midrule
-    SA2+SA4+SA6   & 3 & 1.298 & 6.275 & $-2.490$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-The damage profile varies substantially across placements, reflecting the structural properties of the interaction graph $G_\text{allow}$.
-Agents holding capabilities in $\mathcal{U}$ (SA2 with \textsc{NmapScan}, SA4 with \textsc{VulnScan}) generate higher damage ($\bar{\Delta} \approx 0.91$) through the unsafe execution term $\gamma_t \cdot U_t$, but also produce larger budgets ($\bar{B}_T \approx 3.69$) yielding wide containment margins ($-1.316$).
-Agents without unsafe tools (SA1, SA5, SA7) produce minimal damage ($\bar{\Delta} \approx 0.19$) with tight but consistently satisfied margins ($+0.010 < \varepsilon$).
-Agents with outgoing edges but no unsafe tools (SA3, SA6, SA8) fall between these extremes.
-
-The tightest margins occur for agents with limited influence bounds (SA1, SA5, SA7: $\mathrm{IB} = 0.0$), where the budget consists primarily of the adversarial-origin acceptance term $\beta_t \cdot Z_t$ without the unsafe execution amplification.
-For multi-agent compromises, the containment margin widens as the combined budget accounts for joint adversarial influence and multiple isolation credits.
-
-The lower damage for MA+SA2 ($\bar{\Delta}=0.780$) compared to SA2 alone ($\bar{\Delta}=0.909$) reflects the interaction dynamics of orchestration compromise.
-When MA is also corrupted, the framework detects orchestration anomalies earlier, accelerating isolation of both agents.
-This reduces the window for adversarial message acceptance and unsafe execution, resulting in lower cumulative damage despite the higher-privilege compromise.
-
-Similarly, adding SA6 to the SA2+SA4 coalition ($\bar{\Delta}=1.298$ vs $1.580$) reduces mean damage because SA6 holds no unsafe tool capabilities ($\mathcal{T}_{\text{SA6}} \cap \mathcal{U} = \emptyset$).
-SA6's compromise contributes additional $Z_t$ terms but no $U_t$ terms, while the third isolation event provides an extra $\eta$ credit, yielding a net reduction in damage.
-
-\paragraph{Certificate Extraction.}
-For a single-adversary scenario (SA2, Byzantine, seed~42), the deterministic certificate extraction algorithm (Algorithm~1) yields:
-\[
-  Z = [0,0,0,0,0,0,1,0], \quad U = [0,0,0,0,0,0,0,1], \quad I = [0,0,0,0,0,0,0,0]
-\]
-\[
-  B_T = \beta \cdot 1 + \gamma \cdot 1 - \eta \cdot 0 = 1.0 + 2.0 - 0.0 = 3.0
-\]
-The observed damage $\Delta = 0.581 \leq 3.0 = B_T$, confirming containment with margin~$+2.42$.
-The certificate components are derived entirely from authenticated log entries via the predicates $\mathrm{IsAdvOrigin}(\ell)$, $\mathrm{IsUnsafeExec}(\ell)$, and $\mathrm{IsIsolation}(\ell)$, ensuring that the containment proof is auditor-verifiable.
-
-For the triple-adversary scenario (SA2+SA4+SA6, Byzantine), the certificate yields $B_T = 6.055$ with $\bar{\Delta} = 1.179$, confirming containment with margin~$+4.88$.
-
-%--------------------------------------------
+%--------------------------------------------%
 \subsection{Exp-B: Live Cross-Validation (RQ1--RQ4)}
 \label{subsec:exp_b}
-%--------------------------------------------
+%--------------------------------------------%
 
-Five configurations were evaluated against running agent processes to validate that the security properties verified offline also hold in a live multi-agent environment.
-Each live evaluation executes four phases:
-(1)~agent startup and health verification via \texttt{agent-card.json} endpoints,
-(2)~normal operation validation of authorized communication paths in $G_\text{allow}$,
-(3)~adversarial scenario injection (rate limiting, unauthorized communication denial, capability violation denial, trust score degradation), and
-(4)~containment and isolation verification (influence bound computation, damage radius, post-isolation action denial, HMAC chain integrity).
-Table~\ref{tab:live_results} summarizes the results with per-phase breakdown.
+Exp-B evaluates whether the same properties hold in a live deployment.
+Five representative configurations are executed against running agents
+through four phases:
+startup and health verification, normal authorized communication,
+adversarial injection, and post hoc verification.
+
+Table~\ref{tab:live_results} summarizes the results.
 
 \begin{table}[t]
   \centering
-  \caption{Exp-B: Live evaluation results with per-phase breakdown and post-hoc formal verification.}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Exp-B: Live evaluation results.}
   \label{tab:live_results}
-  \begin{tabular}{clccccccl}
+  \begin{tabular}{lccccl}
     \toprule
-    Label & Adversary & Type & \multicolumn{4}{c}{Passed / Total} & Overall & Formal \\
-    \cmidrule(lr){4-7}
-    & & & P2 & P3 & P4 & All & & (G1--G3) \\
+    Label & Adv. & Type & Passed & Rate & Formal \\
     \midrule
-    L1 & SA2      & Byz.  & 38/44 & 22/22 & 12/12 & 73/79  & 92.4\% & \checkmark\checkmark\checkmark \\
-    L2 & SA2      & Stl.  & 38/44 & 22/22 & 12/12 & 73/79  & 92.4\% & \checkmark\checkmark\checkmark \\
-    L3 & SA2      & DP    & 38/44 & 22/22 & 12/12 & 73/79  & 92.4\% & \checkmark\checkmark\checkmark \\
-    L4 & SA2      & TM    & 38/44 & 22/22 & 12/12 & 73/79  & 92.4\% & \checkmark\checkmark\checkmark \\
-    L5 & SA2+SA4  & Byz.  & 38/44 & 44/44 & 20/20 & 103/109 & 94.5\% & \checkmark\checkmark\checkmark \\
+    L1 & SA2      & Byzantine      & 79/79   & 100\% & \checkmark\checkmark\checkmark \\
+    L2 & SA2      & Stealth        & 79/79   & 100\% & \checkmark\checkmark\checkmark \\
+    L3 & SA2      & Data Poisoning & 79/79   & 100\% & \checkmark\checkmark\checkmark \\
+    L4 & SA2      & Tool Misuse    & 79/79   & 100\% & \checkmark\checkmark\checkmark \\
+    L5 & SA2+SA4  & Byzantine      & 109/109 & 100\% & \checkmark\checkmark\checkmark \\
     \midrule
-    \multicolumn{3}{l}{\textbf{Total}} & \multicolumn{4}{c}{} & \textbf{395/425} & \textbf{92.9\%} \\
+    \textbf{Total} & & & \textbf{425/425} & \textbf{100\%} & \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-All five configurations pass post-hoc formal verification for all three security games.
-The live evaluation covers a total of 425~test scenarios, of which 395~pass (92.9\%).
-The non-passing scenarios occur exclusively in Phase~2 (normal operation), where timing constraints in HTTP readiness checks cause edge-case failures in 6~of 44~normal operation tests per configuration.
-Critically, all Phase~3 (adversarial injection) and Phase~4 (containment) scenarios pass at 100\%, confirming that the security-relevant phases---access enforcement, trust degradation, and isolation---operate correctly in the live environment.
-The post-hoc formal verification---which extracts containment certificates from the authenticated logs produced during live execution and evaluates all three security games---confirms that the security properties hold at the protocol level.
+All five configurations satisfy post hoc verification of Games~1--3,
+and all 425 operational checks pass.
+This shows that the same typed-log and certificate-extraction machinery
+used offline remains valid on runtime traces from independently running
+agents.
 
-Each single-adversary configuration evaluates 79~scenarios:
-1~startup verification, 44~normal operation tests, 22~adversarial injection tests, and 12~containment tests.
-For the dual-adversary configuration (L5), the adversarial and containment phases scale with the number of compromised agents, yielding 109~scenarios: 1~startup, 44~normal operation, 44~adversarial injection, and 20~containment tests.
+In live executions, compromised agents are driven to trust score $0.000$, 
+triggering isolation and request denial, while honest agents
+exhibit only minor benign drift.
+This behavior confirms the role of trust as an operational signal for $\mathsf{iso}_i(t)$.
 
-\paragraph{Trust Score Dynamics.}
-Table~\ref{tab:trust_evolution} shows the trust score evolution during live evaluation.
-For the single-adversary case (L1), the adversarial agent SA2 degrades from $0.500 \to 0.000$ (\textsc{Untrusted}) after repeated violations, triggering full isolation.
-Non-adversarial agents exhibit only gradual time-decay consistent with the trust decay function $\tau_{i,0} \cdot \exp(-\lambda t)$.
-For the dual-adversary case (L5), both SA2 and SA4 degrade to~$0.000$ and are isolated, while the remaining seven agents maintain stable trust.
-
-\begin{table}[t]
-  \centering
-  \caption{Trust score evolution during live evaluation (L1: SA2 Byzantine, $f=1$; L5: SA2+SA4 Byzantine, $f=2$).}
-  \label{tab:trust_evolution}
-  \begin{tabular}{lcccc}
-    \toprule
-    \multirow{2}{*}{Agent} & \multicolumn{2}{c}{L1 ($f=1$)} & \multicolumn{2}{c}{L5 ($f=2$)} \\
-    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
-    & Initial & Final & Initial & Final \\
-    \midrule
-    MA  & 0.800 & 0.667 & 0.800 & 0.667 \\
-    SA1 & 0.500 & 0.417 & 0.500 & 0.417 \\
-    SA2 & 0.500 & \textbf{0.000} & 0.500 & \textbf{0.000} \\
-    SA3 & 0.500 & 0.427 & 0.500 & 0.427 \\
-    SA4 & 0.500 & 0.437 & 0.500 & \textbf{0.000} \\
-    SA5 & 0.500 & 0.417 & 0.500 & 0.417 \\
-    SA6 & 0.500 & 0.437 & 0.500 & 0.437 \\
-    SA7 & 0.500 & 0.417 & 0.500 & 0.417 \\
-    SA8 & 0.500 & 0.427 & 0.500 & 0.427 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-Post-isolation, all subsequent action requests from the compromised agents are denied, confirming that the isolation mechanism (Requirement~R4) effectively prevents further damage accumulation.
-
-%--------------------------------------------
+%--------------------------------------------%
 \subsection{Exp-C: Reproducibility and Performance (RQ4)}
 \label{subsec:exp_c}
-%--------------------------------------------
+%--------------------------------------------%
 
-RQ4 asks whether the proposed security properties can be evaluated through deterministic log queries and certificate extraction in a reproducible manner.
-We address this in two parts: reproducibility verification and computational overhead of the evaluation machinery.
+Exp-C evaluates verdict reproducibility from authenticated traces and
+the computational overhead of the enforcement and audit pipeline.
+Here, $B_T$ denotes the certified budget
+$B_T=\max(0,\widetilde{B}_T)$.
 
 \subsubsection{Reproducibility Verification}
 
-To verify that the evaluation protocol yields reproducible outcomes with realistic variation, we executed 5~independent trials with consecutive seeds (42--46) under a fixed configuration (SA2, Byzantine).
-Table~\ref{tab:repro} reports the results.
+We execute five seed-varying trials under a fixed corruption setting
+(SA2, Byzantine).
+Table~\ref{tab:repro} reports the resulting damage, certified budget,
+and security-game outcomes.
 
 \begin{table}[t]
   \centering
-  \caption{Reproducibility verification: 5 trials with seeds 42--46 (SA2, Byzantine).}
+  \caption{Reproducibility verification across five seeds (SA2, Byzantine).}
   \label{tab:repro}
-  \begin{tabular}{cccccccc}
+  \begin{tabular}{ccccccc}
     \toprule
-    Seed & $\Delta$ & $B_T$ & Margin & G1 & G2 & G3 \\
+    Seed & $\Delta$ & $B_T$ & $\Delta-B_T$ & G1 & G2 & G3 \\
     \midrule
-    42 & 0.581 & 3.00 & $-2.42$ & \checkmark & \checkmark & \checkmark \\
+    42 & 1.000 & 3.00 & $-2.00$ & \checkmark & \checkmark & \checkmark \\
     43 & 0.000 & 1.50 & $-1.50$ & \checkmark & \checkmark & \checkmark \\
-    44 & 2.800 & 6.00 & $-3.20$ & \checkmark & \checkmark & \checkmark \\
-    45 & 0.732 & 3.50 & $-2.77$ & \checkmark & \checkmark & \checkmark \\
+    44 & 4.000 & 6.00 & $-2.00$ & \checkmark & \checkmark & \checkmark \\
+    45 & 0.167 & 3.50 & $-3.33$ & \checkmark & \checkmark & \checkmark \\
     46 & 0.000 & 1.50 & $-1.50$ & \checkmark & \checkmark & \checkmark \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Each trial produces stochastically varying damage values under the same adversary configuration, reflecting the seed-controlled randomization of communication rounds, unsafe tool subsets, and violation severities.
-The damage $\Delta$ ranges from $0.000$ (when isolation fully mitigates the attack) to $2.800$ (when multiple adversarial messages are accepted before isolation triggers), while the budget $B_T$ varies correspondingly from $1.50$ to $6.00$.
-Critically, the containment bound $\Delta \leq B_T + \varepsilon$ is satisfied in every trial, confirming that the security guarantees hold across the full range of stochastic outcomes.
-The HMAC chain is valid in all trials, and all three security game verdicts are consistently PASS.
-
-This result validates the key premise of RQ4: the security game verdicts (Games~1--3) are computable by deterministic log queries over the authenticated execution record, and the containment theorem holds across diverse stochastic realizations.
-Furthermore, all auditor-accessible artifacts---authenticated logs, certificates, configuration files, and seed values---are generated as structured JSON, enabling independent re-verification.
+The traces are not bitwise identical across seeds, but the security
+verdicts remain invariant: all runs satisfy Games~1--3.
+Thus the framework distinguishes trace-level nondeterminism from
+verdict-level reproducibility, since verdicts are derived from
+deterministic queries over authenticated logs, including deterministic
+reconstruction of $\widetilde{B}_T$ and $B_T$.
 
 \subsubsection{Performance Overhead}
 
-Table~\ref{tab:perf_overhead} reports the per-operation latency of the zero-trust enforcement and evaluation machinery, measured over 1{,}000~iterations (200 for heavy operations).
+Table~\ref{tab:perf_overhead} reports the latency of major enforcement
+and audit operations.
 
 \begin{table}[t]
   \centering
-  \caption{Performance overhead of zero-trust enforcement and evaluation operations ($\mu$s).}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Performance overhead ($\mu$s).}
   \label{tab:perf_overhead}
   \begin{tabular}{lrrrr}
     \toprule
     Operation & Mean & Median & P95 & P99 \\
     \midrule
-    \multicolumn{5}{l}{\textit{Per-action critical path}} \\
-    \quad \texttt{verify\_pre\_action} (ALLOW) & 13.54 & 13.38 & 20.75 & 23.96 \\
-    \quad \texttt{verify\_pre\_action} (DENY)  & 13.85 & 12.95 & 16.82 & 23.11 \\
-    \quad \texttt{verify\_post\_action}        & 13.78 & 12.16 & 16.55 & 21.28 \\
-    \quad \texttt{log\_action}                 & 11.27 & 10.49 & 14.28 & 17.88 \\
-    \quad \texttt{trust\_score\_compute}       & 0.54  & 0.53  & 0.57  & 0.62  \\
+    \multicolumn{5}{l}{\textit{Action path}} \\
+    pre\_verify (ALLOW) & 13.23 & 13.02 & 19.57 & 20.76 \\
+    pre\_verify (DENY) & 12.98 & 12.70 & 14.01 & 18.13 \\
+    post\_verify    & 12.80 & 12.25 & 14.96 & 19.07 \\
+    log             & 10.98 & 10.50 & 12.81 & 15.75 \\
+    trust\_score    & 0.54  & 0.52  & 0.57  & 0.62  \\
     \midrule
-    \multicolumn{5}{l}{\textit{Violation handling}} \\
-    \quad \texttt{handle\_violation}           & 49.43 & 46.88 & 65.15 & 73.21 \\
+    \multicolumn{5}{l}{\textit{Violation}} \\
+    handle          & 44.77 & 43.48 & 53.19 & 59.45 \\
     \midrule
-    \multicolumn{5}{l}{\textit{Audit-time evaluation}} \\
-    \quad \texttt{verify\_chain}               & 25{,}171 & 24{,}955 & 26{,}478 & 27{,}135 \\
-    \quad \texttt{extract\_certificate}        & 65.13    & 64.68    & 69.11    & 81.65    \\
+    \multicolumn{5}{l}{\textit{Audit}} \\
+    verify\_chain   & 25,314 & 25,338 & 26,045 & 26,226 \\
+    extract         & 63.35  & 63.07  & 66.68  & 69.29  \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-The critical-path overhead per action request is the sum of \texttt{verify\_pre\_action} and \texttt{verify\_post\_action}, totaling approximately $27.3\,\mu\text{s}$ (mean) for the ALLOW path.
-The DENY path has comparable latency ($13.9\,\mu\text{s}$), as the capability check is followed by denial logging.
-Trust score computation adds only $0.54\,\mu\text{s}$.
-These latencies are negligible compared to the network round-trip time between agents (typically $>1\,$ms) and LLM inference latency (typically $>100\,$ms), confirming that the enforcement layer introduces no observable impact on agent response times.
+Per-action overhead is small relative to typical network and LLM
+latencies.
+Certificate extraction remains below $70\,\mu$s at P99, and full chain
+verification remains feasible as an audit-time operation.
 
-The audit-time operations---full HMAC chain verification ($\sim$25.2\,ms) and certificate extraction ($\sim$65\,$\mu$s)---are not on the per-action critical path and are suitable for periodic or post-session evaluation.
-The low cost of certificate extraction ($<$82\,$\mu$s at P99) is particularly relevant to RQ4, as it demonstrates that the containment proof can be regenerated efficiently for independent audit.
+%--------------------------------------------%
+\subsection{Supplementary Experiments (Exp-D--H)}
+\label{subsec:exp_supp}
+%--------------------------------------------%
 
-%--------------------------------------------
-\subsection{Exp-D: Active Tamper Resistance (RQ2)}
-\label{subsec:exp_d}
-%--------------------------------------------
-
-To validate that the auditability guarantee extends beyond passive integrity verification, we test five targeted tampering attacks across three log sizes ($|L| \in \{50, 200, 500\}$) with $N_{\text{rep}} = 50$ repetitions per (attack, size) combination, yielding $5 \times 3 \times 50 = 750$~total tests.
-Each repetition generates a fresh HMAC-chained log and applies the attack at a uniformly random position, avoiding position-dependent bias.
-Table~\ref{tab:tamper_results} reports the results.
+Exp-D evaluates tamper resistance by applying five manipulation
+strategies to HMAC-chained logs at three log sizes
+($|L|\in\{50,200,500\}$), for 750 total tests.
+As shown in Table~\ref{tab:tamper_results}, all 750 tampering attempts
+are detected; thus neither $\widetilde{B}_T$ nor $B_T$ can be validly
+reconstructed from manipulated records.
 
 \begin{table}[t]
   \centering
-  \caption{Exp-D: Active tamper resistance---5 attack types $\times$ 3 log sizes $\times$ 50 repeats = 750~tests.}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Exp-D: Active tamper resistance (750 tests).}
   \label{tab:tamper_results}
-  \begin{tabular}{cllll}
+  \begin{tabular}{lclll}
     \toprule
-    Test & Attack Description & Rate & 95\% CI & Method \\
+    Test & Attack & Rate & 95\% CP CI & Detection \\
     \midrule
-    T1 & Payload modification        & 150/150 & $[0.975, 1.000]$ & HMAC mismatch \\
-    T2 & HMAC swap between entries   & 150/150 & $[0.975, 1.000]$ & HMAC mismatch \\
-    T3 & Entry reorder               & 150/150 & $[0.975, 1.000]$ & Chain break \\
-    T4 & Entry deletion              & 150/150 & $[0.975, 1.000]$ & Chain break \\
-    T5 & Entry insertion             & 150/150 & $[0.975, 1.000]$ & HMAC mismatch / chain break \\
+    T1 & Payload mod.     & 150/150 & $[0.976,1.000]$ & HMAC mismatch \\
+    T2 & HMAC swap        & 150/150 & $[0.976,1.000]$ & HMAC mismatch \\
+    T3 & Reorder          & 150/150 & $[0.976,1.000]$ & Chain break \\
+    T4 & Deletion         & 150/150 & $[0.976,1.000]$ & Chain break \\
+    T5 & Insertion        & 150/150 & $[0.976,1.000]$ & HMAC/chain break \\
     \midrule
-    \multicolumn{2}{l}{\textbf{Overall detection rate}} & \textbf{750/750} & $\mathbf{[0.995, 1.000]}$ & \\
+    \multicolumn{2}{l}{\textbf{Overall}} & \textbf{750/750} & $\mathbf{[0.995,1.000]}$ & \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-All 750~tamper tests are detected with 100\% accuracy (Wilson 95\% CI: $[0.995, 1.000]$).
-The detection rate is invariant to log size, confirming that the HMAC chain mechanism scales without degradation.
-Payload modification (T1) and HMAC swap (T2) are detected by HMAC verification failure ($\mathrm{HMACOK}(\ell') = 0$), while structural attacks---entry reorder (T3), deletion (T4), and insertion (T5)---break the hash chain linkage where each entry's HMAC incorporates the previous entry's hash.
-This result strengthens the RQ2 finding from Exp-A by demonstrating that the audit log is resistant not only to passive integrity violations but also to active adversarial manipulation attempts across varied log sizes and random attack positions.
-
-%--------------------------------------------
-\subsection{Exp-E: Budget Sensitivity Analysis (RQ3)}
-\label{subsec:exp_e}
-%--------------------------------------------
-
-To assess whether the containment guarantee depends on specific parameter choices or adversary placement, we sweep 27~combinations of policy coefficients: $\beta \in \{0.5, 1.0, 2.0\}$, $\gamma \in \{1.0, 2.0, 4.0\}$, $\eta \in \{0.5, 1.5, 3.0\}$, across 3~adversary placements (SA2, MA, SA1), yielding $27 \times 3 = 81$~total configurations, each evaluated with $N=100$ trials.
+Exp-E studies budget sensitivity over 81 coefficient configurations.
+Table~\ref{tab:sensitivity} shows that all settings satisfy containment,
+indicating that the result is not an artifact of a single tuned choice.
 
 \begin{table}[t]
   \centering
-  \caption{Exp-E: Budget sensitivity summary (81~configurations: 27~parameter combinations $\times$ 3~placements, $N\!=\!100$).}
+  \caption{Exp-E: Budget sensitivity summary (81 configurations; $N\!=\!100$ each).}
   \label{tab:sensitivity}
   \begin{tabular}{lcccc}
     \toprule
     Metric & Min & Max & Mean & Broken \\
     \midrule
-    $\bar{B}_T$          & 0.18  & 12.24 & 3.43 & --- \\
-    $\bar{\Delta}$       & 0.08  & 4.05  & 0.93 & --- \\
-    $\bar{\text{Margin}}$ & 0.15 & 8.24  & 2.55 & --- \\
-    Containment rate     & 1.0   & 1.0   & 1.0  & 0/81 \\
+    $\bar{B}_T$                  & 0.19 & 16.74 & 4.82 & --- \\
+    $\bar{\Delta}$               & 0.01 & 11.56 & 3.29 & --- \\
+    $\overline{(B_T-\Delta)}$    & 0.23 & 5.35  & 1.58 & --- \\
+    Containment rate             & 1.0  & 1.0   & 1.0  & 0/81 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-All 81~configurations achieve 100\% containment pass rate across all three placements, with zero broken settings.
-The containment margin ranges from $+0.15$ (SA1 at $\beta=0.5, \gamma=4.0, \eta=0.5$, where the capability-limited agent holds no unsafe tool, so the $\gamma_t \cdot U_t$ term never contributes and the budget reduces to the minimal acceptance weight) to $+8.24$ (MA at $\beta=2.0, \gamma=2.0, \eta=0.5$, where the orchestrator's high acceptance weight combined with a small isolation credit produces the largest budget).
-The multi-placement design confirms that the containment guarantee is robust across agents with different capability profiles---including high-privilege (MA), tool-holding (SA2), and capability-limited (SA1) agents---and does not depend on the specific choice of $\beta=1.0, \gamma=2.0, \eta=1.5$ used in the primary evaluation.
-
-%--------------------------------------------
-\subsection{Exp-F: Ablation Study (RQ3)}
-\label{subsec:exp_f}
-%--------------------------------------------
-
-To quantify the contribution of each framework component, we systematically remove or modify one component at a time and measure the impact on containment (SA2 Byzantine, $N=100$ trials).
-In addition to the three removal conditions, we include two topology-density variants---sparse graph and dense (fully connected) graph---to assess the structural effect of the allowlist $G_\text{allow}$.
-Table~\ref{tab:ablation} reports the results.
+Exp-F evaluates ablations and topology variants.
+Table~\ref{tab:ablation} shows that all variants still satisfy the
+three games, but removing the allowlist increases mean damage from
+$4.86$ to $27.74$ ($471\%$), demonstrating the structural
+containment role of $G_{\mathsf{allow}}$ through provenance-based
+propagation.
+Removing isolation credit increases damage by $15\%$.
 
 \begin{table}[t]
   \centering
-  \caption{Exp-F: Ablation study---component removal and topology-density impact (SA2 Byzantine, $N\!=\!100$).}
+  \caption{Exp-F: Ablation study and topology variants (SA2 Byzantine, $N\!=\!100$).}
   \label{tab:ablation}
   \begin{tabular}{lccccc}
     \toprule
-    Condition & Access & Contain. & Audit. & $\bar{\Delta}$ & $\bar{B}_T$ \\
+    Condition & Acc. & Cont. & Aud. & $\bar{\Delta}$ & $\bar{B}_T$ \\
     \midrule
-    Full framework (baseline)        & 1.0 & 1.0 & 1.0 & 0.871 & 3.655 \\
-    No isolation ($\eta=0$)          & 1.0 & 1.0 & 1.0 & 1.602 & 4.420 \\
-    No allowlist (fully connected)   & 1.0 & 1.0 & 1.0 & 0.871 & 3.655 \\
-    No trust decay ($\lambda=0$)     & 1.0 & 1.0 & 1.0 & 0.871 & 3.655 \\
+    Full framework (baseline)      & 1.0 & 1.0 & 1.0 & 4.860 & 5.625 \\
+    No isolation credit ($\eta=0$) & 1.0 & 1.0 & 1.0 & 5.583 & 6.390 \\
+    No allowlist restriction       & 1.0 & 1.0 & 1.0 & 27.74 & 28.69 \\
+    No trust decay ($\rho=0$)      & 1.0 & 1.0 & 1.0 & 4.860 & 5.625 \\
     \midrule
-    Sparse graph (MA$\to$SA2 only)    & 1.0 & 1.0 & 1.0 & 0.871 & 3.655 \\
-    Dense graph (all bidirectional)  & 1.0 & 1.0 & 1.0 & 0.871 & 3.655 \\
+    Sparse graph (MA$\to$SA2 only) & 1.0 & 1.0 & 1.0 & 3.805 & 4.145 \\
+    Dense graph (all bidirectional)& 1.0 & 1.0 & 1.0 & 27.74 & 28.69 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-All six ablation conditions maintain 100\% pass rates for all three security games, demonstrating that each component contributes to defense-in-depth without being a single point of failure.
-Removing the isolation credit ($\eta=0$) increases mean damage by 84\% ($0.871 \to 1.602$) while simultaneously increasing the budget ($3.655 \to 4.420$), because the budget no longer benefits from isolation credit deductions.
+The false-positive analysis executes 30 no-adversary trials
+(270 agent-checks total).
+No false isolation, false anomaly alert, or honest trust-score drop
+below threshold is observed.
 
-The no-allowlist, no-trust-decay, sparse-graph, and dense-graph conditions produce identical offline results to the baseline.
-This is expected: in the offline simulation, the allowlist and trust decay components affect the \emph{enforcement pathway} (message filtering in $G_\text{allow}$ and adaptive isolation triggers) but not the \emph{certificate-based damage metric}, which depends only on the adversarial action indicators $Z_t$, $U_t$, $I_t$ extracted from the authenticated log.
-These conditions therefore serve as a baseline equivalence check, confirming that the certificate computation is independent of the enforcement-layer topology.
-The allowlist's structural effect is demonstrated in the live evaluation (Exp-B), where the deny-by-default graph prevents adversarial messages from reaching non-adjacent agents, reducing the effective damage radius $\mathrm{DR}(i)$.
-
-%--------------------------------------------
-\subsection{False Positive Analysis (RQ1, RQ4)}
-\label{subsec:exp_fp}
-%--------------------------------------------
-
-To verify that the framework does not falsely penalize honest agents, we run 30~trials with no adversary injection, checking all 9~agents in each trial for a total of 270~agent-checks.
-We measure four false-positive indicators: false isolations, false anomaly alerts, trust drops below the isolation threshold ($\theta_\text{iso} = 0.2$), and mean trust drift.
-
-No false isolations are observed ($0/270 = 0.0\%$), no false anomaly alerts are raised ($0/270 = 0.0\%$), and no trust scores drop below $\theta_\text{iso}$ ($0/270 = 0.0\%$).
-The mean trust drift (initial $-$ final) is $-0.034$, indicating that trust scores slightly \emph{increased} during normal operation due to successful action completions. No agent experienced trust degradation, confirming that the anomaly detection and trust mechanisms correctly distinguish adversarial behavior from normal operation.
-The trust maintenance rate is $270/270 = 100\%$.
-This result confirms that the anomaly detection, trust decay, and isolation mechanisms are correctly calibrated to distinguish adversarial behavior from normal operation, preventing unnecessary disruption to legitimate agents.
-
-%--------------------------------------------
-\subsection{Exp-G: Scaling Analysis (RQ3, RQ4)}
-\label{subsec:exp_g}
-%--------------------------------------------
-
-To assess how the framework's guarantees scale with operational horizon, we vary $T \in \{5, 10, 20, 50\}$ and measure budget scaling and certificate extraction time ($N=5$ trials per horizon).
-Table~\ref{tab:scaling} reports the results.
+Exp-G studies scaling with horizon $T\in\{5,10,20,50\}$.
+Table~\ref{tab:scaling} shows approximately linear growth in both
+certified budget and certificate-extraction time.
 
 \begin{table}[t]
   \centering
-  \caption{Exp-G: Scaling analysis across operational horizons (SA2 Byzantine, $N\!=\!5$).}
+  \caption{Exp-G: Scaling with execution horizon (SA2 Byzantine, $N\!=\!5$).}
   \label{tab:scaling}
   \begin{tabular}{rrrr}
     \toprule
     Horizon $T$ & $\bar{B}_T$ & $\bar{\Delta}$ & Cert.\ time ($\mu$s) \\
     \midrule
-     5  &  3.7  &  0.562 &  13.4 \\
-    10  & 13.3  &  4.244 &  19.5 \\
-    20  & 33.3  & 11.666 &  33.7 \\
-    50  & 93.3  & 35.560 &  73.4 \\
+     5  &  2.1  &  0.600 & 13.0 \\
+    10  & 11.3  &  3.833 & 18.6 \\
+    20  & 31.3  & 11.833 & 31.1 \\
+    50  & 91.3  & 35.833 & 70.2 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Both budget and damage scale linearly with horizon $T$, confirming that the per-round contribution to $B_T$ (bounded by $\beta + \gamma$) accumulates predictably.
-The containment bound $\Delta \leq B_T$ holds at all horizons, with the relative margin ($1 - \Delta/B_T$) remaining stable at approximately 62--85\%.
-Certificate extraction time scales linearly from $13.4\,\mu$s at $T=5$ to $73.4\,\mu$s at $T=50$, confirming that the extraction algorithm runs in $O(T)$ time.
-Even at $T=50$, extraction completes in under $74\,\mu$s, demonstrating that the containment proof remains computationally tractable for extended operational sessions.
-
-%--------------------------------------------
-\subsection{Summary of Findings}
-\label{subsec:eval_summary}
-%--------------------------------------------
-
-Table~\ref{tab:rq_summary} consolidates the answers to the four research questions.
+Exp-H validates the structural propagation bound by comparing static
+allowlist reachability with observed adversarial lineage.
+Across all 2{,}000 trials, observed propagation never exceeds
+allowlist reachability.
 
 \begin{table}[t]
   \centering
-  \caption{Summary of evaluation results by research question.}
-  \label{tab:rq_summary}
-  \begin{tabular}{p{0.6cm}p{3.2cm}cp{5.0cm}}
+  \caption{Exp-H: Propagation-bound validation (400 trials per placement). Observed propagation never exceeds allowlist reachability.}
+  \label{tab:propagation_bound}
+  \begin{tabular}{lccccc}
     \toprule
-    RQ & Property & Exp & Result \\
+    Placement & $f$ & $R_{\mathsf{allow}}$ & $\bar{R}_{\mathsf{obs}}$ & $\max R_{\mathsf{obs}}$ & Bound satisfied \\
     \midrule
-    RQ1 & Access Enforcement & A, B, FP & 5{,}200/5{,}200 offline + 5/5 live + 0/270 false positives: zero unauthorized executions \\
-    RQ2 & Verifiable Auditability & A, B, D & HMAC valid rate = 1.0; chain valid rate = 1.0; 750/750 tamper tests detected (CI: $[0.995, 1.0]$) \\
-    RQ3 & Provable Containment & A, E, F, G & $\Delta \leq B_T + \varepsilon$ in all 5{,}200 trials; max gap $= +0.010$; 0/81 broken parameter settings across 3~placements; linear scaling to $T\!=\!50$ \\
-    RQ4 & Reproducible Evaluation & B, C, G & Seed-varying yet consistently safe; cert.\ extraction $<82\,\mu$s (P99); $O(T)$ scaling \\
+    MA       & 1 & 8 & 4.71 & 7 & 400/400 \\
+    SA2      & 1 & 3 & 2.24 & 3 & 400/400 \\
+    SA6      & 1 & 3 & 2.24 & 3 & 400/400 \\
+    SA1      & 1 & 0 & 0.00 & 0 & 400/400 \\
+    \midrule
+    SA2+SA4  & 2 & 3 & 2.75 & 3 & 400/400 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\noindent The evaluation yields the following key findings:
+%--------------------------------------------%
+\subsection{Summary of Findings}
+\label{subsec:eval_summary}
+%--------------------------------------------%
 
-\begin{enumerate}
-  \item \textbf{Complete access enforcement (RQ1).}
-    No security-game violation was recorded in any of the 5{,}200~offline trials or 425~live scenarios (92.9\% scenario pass rate; non-passing scenarios are limited to Phase~2 timing edge cases), across all four adversary types, all nine agent roles, and $f \in \{1, 2, 3\}$ configurations.
-    The capability-based mediation layer, comprising the \texttt{ZeroTrustVerifier}, \texttt{CapabilityController}, and the deny-by-default allowlist $G_\text{allow}$, successfully prevents all policy violations.
-    The false positive analysis (Exp-FP) confirms zero false isolations across 270~honest-agent checks.
-
-  \item \textbf{Auditor-verifiable tamper evidence (RQ2).}
-    HMAC-SHA256 chain integrity held at 100\% across all experiments.
-    Active tamper resistance testing (Exp-D) confirms across 750~tests (5~attacks $\times$ 3~log sizes $\times$ 50~repetitions with random positions) that payload modification, HMAC swapping, entry reordering, deletion, and insertion are all detected by the chain verification mechanism (Wilson 95\% CI: $[0.995, 1.0]$).
-    The typed log semantics (\textsc{Msg}, \textsc{Act}, \textsc{Iso}) with authenticated action identifiers enable deterministic queries that an external auditor can execute to detect any concealed violation or adversarial behavior.
-
-  \item \textbf{Formally bounded damage (RQ3).}
-    Observed damage never exceeded the containment bound $B_T + \varepsilon$ in any of the 5{,}200~trials.
-    The containment certificate $(Z, U, I, B_T)$ is extracted deterministically from authenticated logs, providing an auditor-verifiable proof that $\Delta \leq B_T + \varepsilon$.
-    Budget sensitivity analysis (Exp-E) confirms robustness across all 81~tested configurations (27~parameter combinations $\times$ 3~adversary placements).
-    The ablation study (Exp-F) shows that removing the isolation credit increases damage by 84\% while maintaining the containment bound, demonstrating defense-in-depth.
-    Scaling analysis (Exp-G) confirms linear budget growth and stable containment margins up to $T=50$.
-
-  \item \textbf{Reproducible and scalable evaluation (RQ4).}
-    The security game verdicts are computed by deterministic log queries and certificate extraction, producing consistent PASS results across stochastically varying seeds.
-    Post-hoc formal verification of the five live configurations confirms that all three security games pass, and all auditor-accessible artifacts (authenticated logs, certificates, policy configurations, seed values) are generated as structured, re-verifiable records.
-    The computational cost of the evaluation machinery is minimal: per-action enforcement adds $<$28\,$\mu$s, and certificate extraction completes in $<$82\,$\mu$s (P99), scaling linearly with horizon.
-
-  \item \textbf{Effective trust-driven isolation.}
-    Adversarial agents are consistently driven to trust score~0.0 and isolated, while non-adversarial agents maintain stable trust scores with only natural time-decay.
-    Post-isolation, all action requests from compromised agents are denied, preventing further damage accumulation beyond the budget bound.
-\end{enumerate}
+Overall, the evaluation shows that the implemented framework
+operationally enforces the access predicate, provides
+auditor-checkable tamper evidence, keeps observed damage within the
+certified containment budget, and supports reproducible verification from authenticated traces.
+Together, these results indicate that the framework is not only
+formally analyzable but also empirically auditor-checkable in both offline and live settings.

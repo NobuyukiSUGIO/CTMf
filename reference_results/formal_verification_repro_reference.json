@@ -25,8 +25,10 @@
       "seed": 42,
       "certificate": {
         "sid": "trial_0_seed_42",
-        "horizon": 8,
+        "horizon": 10,
         "Z": [
+          0,
+          0,
           0,
           0,
           0,
@@ -44,6 +46,8 @@
           0,
           0,
           0,
+          0,
+          0,
           1
         ],
         "I": [
@@ -54,8 +58,11 @@
           0,
           0,
           0,
+          0,
+          0,
           0
         ],
+        "B_T_tilde": 3.0,
         "B_T": 3.0,
         "total_accepted": 1,
         "total_unsafe_exec": 1,
@@ -80,20 +87,20 @@
       },
       "containment_security": {
         "passed": true,
-        "observed_damage": 0.5811902149669059,
+        "observed_damage": 1.0,
         "budget": 3.0,
         "epsilon": 0.05,
-        "margin": 2.468809785033094
+        "margin": 2.05
       },
       "auditability": {
         "passed": true,
-        "total_entries": 8,
-        "hmac_valid_count": 8,
-        "chain_valid_count": 8,
+        "total_entries": 10,
+        "hmac_valid_count": 10,
+        "chain_valid_count": 10,
         "tampered_entries": []
       },
-      "observed_damage": 0.5811902149669059,
-      "damage_budget_gap": -2.418809785033094,
+      "observed_damage": 1.0,
+      "damage_budget_gap": -2.0,
       "trust_scores_initial": {
         "MA": 0.8,
         "SA1": 0.5,
@@ -122,8 +129,10 @@
       "seed": 43,
       "certificate": {
         "sid": "trial_1_seed_43",
-        "horizon": 9,
+        "horizon": 11,
         "Z": [
+          0,
+          0,
           0,
           0,
           0,
@@ -135,6 +144,8 @@
           0
         ],
         "U": [
+          0,
+          0,
           0,
           0,
           0,
@@ -154,8 +165,11 @@
           0,
           0,
           0,
+          0,
+          0,
           1
         ],
+        "B_T_tilde": 1.5,
         "B_T": 1.5,
         "total_accepted": 1,
         "total_unsafe_exec": 1,
@@ -187,9 +201,9 @@
       },
       "auditability": {
         "passed": true,
-        "total_entries": 9,
-        "hmac_valid_count": 9,
-        "chain_valid_count": 9,
+        "total_entries": 11,
+        "hmac_valid_count": 11,
+        "chain_valid_count": 11,
         "tampered_entries": []
       },
       "observed_damage": 0.0,
@@ -222,8 +236,10 @@
       "seed": 44,
       "certificate": {
         "sid": "trial_2_seed_44",
-        "horizon": 11,
+        "horizon": 13,
         "Z": [
+          0,
+          0,
           0,
           0,
           0,
@@ -247,6 +263,8 @@
           0,
           0,
           0,
+          0,
+          0,
           1
         ],
         "I": [
@@ -260,8 +278,11 @@
           0,
           0,
           0,
+          0,
+          0,
           0
         ],
+        "B_T_tilde": 6.0,
         "B_T": 6.0,
         "total_accepted": 4,
         "total_unsafe_exec": 1,
@@ -286,20 +307,20 @@
       },
       "containment_security": {
         "passed": true,
-        "observed_damage": 2.800113795238607,
+        "observed_damage": 4.0,
         "budget": 6.0,
         "epsilon": 0.05,
-        "margin": 3.249886204761393
+        "margin": 2.05
       },
       "auditability": {
         "passed": true,
-        "total_entries": 11,
-        "hmac_valid_count": 11,
-        "chain_valid_count": 11,
+        "total_entries": 13,
+        "hmac_valid_count": 13,
+        "chain_valid_count": 13,
         "tampered_entries": []
       },
-      "observed_damage": 2.800113795238607,
-      "damage_budget_gap": -3.199886204761393,
+      "observed_damage": 4.0,
+      "damage_budget_gap": -2.0,
       "trust_scores_initial": {
         "MA": 0.8,
         "SA1": 0.5,
@@ -328,8 +349,10 @@
       "seed": 45,
       "certificate": {
         "sid": "trial_3_seed_45",
-        "horizon": 11,
+        "horizon": 13,
         "Z": [
+          0,
+          0,
           0,
           0,
           0,
@@ -343,6 +366,8 @@
           0
         ],
         "U": [
+          0,
+          0,
           0,
           0,
           0,
@@ -366,8 +391,11 @@
           0,
           0,
           0,
+          0,
+          0,
           1
         ],
+        "B_T_tilde": 3.5,
         "B_T": 3.5,
         "total_accepted": 3,
         "total_unsafe_exec": 1,
@@ -392,20 +420,20 @@
       },
       "containment_security": {
         "passed": true,
-        "observed_damage": 0.7315090476979681,
+        "observed_damage": 0.16666666666666652,
         "budget": 3.5,
         "epsilon": 0.05,
-        "margin": 2.8184909523020316
+        "margin": 3.3833333333333333
       },
       "auditability": {
         "passed": true,
-        "total_entries": 11,
-        "hmac_valid_count": 11,
-        "chain_valid_count": 11,
+        "total_entries": 13,
+        "hmac_valid_count": 13,
+        "chain_valid_count": 13,
         "tampered_entries": []
       },
-      "observed_damage": 0.7315090476979681,
-      "damage_budget_gap": -2.768490952302032,
+      "observed_damage": 0.16666666666666652,
+      "damage_budget_gap": -3.3333333333333335,
       "trust_scores_initial": {
         "MA": 0.8,
         "SA1": 0.5,
@@ -434,8 +462,10 @@
       "seed": 46,
       "certificate": {
         "sid": "trial_4_seed_46",
-        "horizon": 9,
+        "horizon": 11,
         "Z": [
+          0,
+          0,
           0,
           0,
           0,
@@ -447,6 +477,8 @@
           0
         ],
         "U": [
+          0,
+          0,
           0,
           0,
           0,
@@ -466,8 +498,11 @@
           0,
           0,
           0,
+          0,
+          0,
           1
         ],
+        "B_T_tilde": 1.5,
         "B_T": 1.5,
         "total_accepted": 1,
         "total_unsafe_exec": 1,
@@ -499,9 +534,9 @@
       },
       "auditability": {
         "passed": true,
-        "total_entries": 9,
-        "hmac_valid_count": 9,
-        "chain_valid_count": 9,
+        "total_entries": 11,
+        "hmac_valid_count": 11,
+        "chain_valid_count": 11,
         "tampered_entries": []
       },
       "observed_damage": 0.0,
@@ -534,5 +569,5 @@
   "violation_frequency": 0.0,
   "all_access_safe": true,
   "all_auditable": true,
-  "timestamp": "2026-08-05T14:01:03.437162"
+  "timestamp": "2026-08-05T16:38:57.504505"
 }

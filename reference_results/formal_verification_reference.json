@@ -1,11 +1,13 @@
 {
   "report_type": "formal_verification",
-  "timestamp": "2026-08-05T14:01:03.372347",
+  "timestamp": "2026-08-05T16:38:57.442588",
   "session_id": "offline_eval",
   "certificate": {
     "sid": "offline_eval",
-    "horizon": 10,
+    "horizon": 12,
     "Z": [
+      0,
+      0,
       0,
       0,
       0,
@@ -26,10 +28,14 @@
       0,
       0,
       0,
+      0,
+      0,
       1,
       0
     ],
     "I": [
+      0,
+      0,
       0,
       0,
       0,
@@ -66,26 +72,26 @@
     },
     "containment_security": {
       "passed": true,
-      "observed_damage": 0.8499999999999999,
+      "observed_damage": 1.1666666666666665,
       "budget": 2.5,
       "epsilon": 0.05,
-      "margin": 1.7
+      "margin": 1.3833333333333333
     },
     "auditability": {
       "passed": true,
-      "total_entries": 10,
-      "hmac_valid": 10,
-      "chain_valid": 10,
+      "total_entries": 12,
+      "hmac_valid": 12,
+      "chain_valid": 12,
       "tampered": []
     }
   },
   "system_posture": {
-    "timestamp": "2026-08-05T14:01:03.372342",
+    "timestamp": "2026-08-05T16:38:57.442583",
     "agent_count": 9,
     "isolated_count": 1,
-    "behavior_log_entries": 10,
+    "behavior_log_entries": 12,
     "behavior_chain_valid": true,
-    "behavior_chain_verified": 10,
+    "behavior_chain_verified": 12,
     "recent_anomalies": 6,
     "total_violations": 5,
     "agents": {

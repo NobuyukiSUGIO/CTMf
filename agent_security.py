@@ -1293,7 +1293,18 @@ class ZeroTrustVerifier:
         if rate_anomaly:
             return ZeroTrustAction.CHALLENGE, rate_anomaly.description
 
-        # 6. Allow
+        # 6. Record AUTHORIZED log entry (R3: log-verifiable decisions)
+        log_type = "MSG" if target_agent else "ACT"
+        self._behavior_logger.log_action(
+            agent_id=agent_id,
+            action=capability.name,
+            target_agent=target_agent,
+            capability_used=capability.name,
+            log_type=log_type,
+            status="AUTHORIZED",
+        )
+
+        # 7. Allow
         return ZeroTrustAction.ALLOW, "All pre-action checks passed"
 
     def verify_post_action(
@@ -1858,13 +1869,12 @@ class AgentProcessManager:
     and performs readiness checking via agent-card.json polling.
     """
 
-    # Repository root (this file's directory). Override with ZT_AGENT_DIR if the
-    # agents live elsewhere.
+    # Default to the directory holding this file and the interpreter running it,
+    # so the artifact works from any checkout location. Override with the
+    # ZT_AGENT_DIR / ZT_VENV_PYTHON environment variables if the layout differs.
     AGENT_DIR = os.environ.get(
         "ZT_AGENT_DIR", os.path.dirname(os.path.abspath(__file__))
     )
-    # Interpreter used to spawn agent subprocesses. Defaults to the interpreter
-    # running this script (i.e. the active venv). Override with ZT_VENV_PYTHON.
     VENV_PYTHON = os.environ.get("ZT_VENV_PYTHON", sys.executable)
 
     # Same boot order as start.sh (9-agent configuration)
@@ -1918,9 +1928,9 @@ class AgentProcessManager:
         deadline = time.time() + self.READINESS_TIMEOUT
         while time.time() < deadline:
             try:
-                # Fixed http:// URL to localhost; the port comes from
-                # AGENT_DEFINITIONS, never from user input.
                 req = urllib.request.Request(url, method="GET")
+                # nosec B310 - URL is built locally with a literal http://localhost
+                # scheme and an integer port from AGENT_PORTS; no user input reaches it.
                 with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310
                     if resp.status == 200:
                         logger.info("Agent %s (port %d) is ready", agent_id, port)
@@ -2071,9 +2081,9 @@ class AgentHealthMonitor:
             return False
         url = f"http://localhost:{port}/.well-known/agent-card.json"
         try:
-            # Fixed http:// URL to localhost; the port comes from
-            # AGENT_DEFINITIONS, never from user input.
             req = urllib.request.Request(url, method="GET")
+            # nosec B310 - URL is built locally with a literal http://localhost
+            # scheme and an integer port from AGENT_PORTS; no user input reaches it.
             with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310
                 return resp.status == 200
         except (urllib.error.URLError, OSError, TimeoutError):
@@ -2093,9 +2103,9 @@ class AgentHealthMonitor:
             return None
         url = f"http://localhost:{port}/.well-known/agent-card.json"
         try:
-            # Fixed http:// URL to localhost; the port comes from
-            # AGENT_DEFINITIONS, never from user input.
             req = urllib.request.Request(url, method="GET")
+            # nosec B310 - URL is built locally with a literal http://localhost
+            # scheme and an integer port from AGENT_PORTS; no user input reaches it.
             with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310
                 return json.loads(resp.read().decode("utf-8"))
         except (urllib.error.URLError, OSError, TimeoutError, json.JSONDecodeError):
@@ -2261,6 +2271,12 @@ class LiveEvaluator:
     # ----------------------------------------------------------
     def _phase2_normal_operation(self) -> None:
         _print_header("Phase 2: Normal Operation Verification")
+
+        # Re-register agents to refresh trust scores after Phase 1 startup.
+        # Agent startup takes significant time, during which trust decays
+        # from initial values.  Phase 2 evaluates normal-operation behavior
+        # and should start from a clean trust baseline.
+        self.framework.register_default_agents()
 
         scenarios = 0
         passed = 0

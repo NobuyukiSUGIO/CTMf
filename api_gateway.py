@@ -937,10 +937,8 @@ async def export_audit_logs(
 # ============================================================
 
 if __name__ == "__main__":
-    # Bind to loopback by default so that a development run does not expose the
-    # gateway on every interface. Containerised deployments must reach it from
-    # outside the container, so docker-compose.yml sets API_GATEWAY_HOST=0.0.0.0
-    # explicitly and publishes the port.
+    # Bind to loopback by default; docker-compose sets API_GATEWAY_HOST=0.0.0.0
+    # so the published port is reachable from outside the container.
     host = os.environ.get("API_GATEWAY_HOST", "127.0.0.1")
     port = int(os.environ.get("API_GATEWAY_PORT", "8000"))
 
