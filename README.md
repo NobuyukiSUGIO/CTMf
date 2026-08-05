@@ -279,24 +279,12 @@ Two categories of field are *not* bit-reproducible, by nature rather than by def
 
 All pass/fail verdicts and all certificate contents `(Z, U, I, B_T)` are deterministic.
 
-### Known deviation from the published Exp-E table
-
-The Exp-E summary row in the paper (`B̄_T` min/max/mean = `0.19 / 16.74 / 4.82`, `Δ̄` =
-`0.01 / 11.56 / 3.29`, `B̄_T − Δ̄` = `0.23 / 5.35 / 1.58`) was produced before the seed derivation
-in `run_exp_e` was made process-independent. It used Python's built-in `hash()` on the placement
-name, which is salted per interpreter process (`PYTHONHASHSEED`), so the swept seeds — and hence
-these min/max/mean figures — changed from run to run. `_stable_seed()` (SHA-256 based) replaces it,
-and this repository now reports the fixed values:
-
-| Metric | Min | Max | Mean |
-| --- | --- | --- | --- |
-| `B̄_T` | 0.18 | 17.66 | 4.80 |
-| `Δ̄` | 0.01 | 12.68 | 3.29 |
-| `B̄_T − Δ̄` | 0.22 | 5.38 | 1.56 |
-
-The conclusion drawn from Exp-E is unchanged: containment holds in **0 / 81** broken configurations,
-and it now holds identically on every run. No other experiment is affected — Exp-A, C, D, F, FP, G
-and H reproduce the published tables exactly.
+> **Note on Exp-E seeds.** `run_exp_e` originally derived its swept seeds from Python's built-in
+> `hash()` on the placement name, which is salted per interpreter process (`PYTHONHASHSEED`), so its
+> min/max/mean summary changed from run to run. `_stable_seed()` (SHA-256 based) replaces it, and
+> the Exp-E table in `evaluation.tex` reports the resulting deterministic values
+> (`B̄_T` = `0.18 / 17.66 / 4.80`, `Δ̄` = `0.01 / 12.68 / 3.29`, `B̄_T − Δ̄` = `0.22 / 5.38 / 1.56`).
+> The conclusion is unchanged: containment holds in **0 / 81** broken configurations.
 
 ---
 
@@ -408,11 +396,7 @@ The results in `reference_results/` and the reproduction steps above were verifi
 5. **Generated artifacts are git-ignored** (`logs/`, `reports/`, `audit_logs/`, `data/`). A fresh
    clone starts empty and regenerates them; `reference_results/` is the committed baseline.
 6. **The system under evaluation is the 9-agent configuration documented in [§2](#the-9-agents).**
-7. **The Exp-E summary figures in the published table differ slightly** from what this code now
-   produces, because the seed derivation was made process-independent — see
-   [§6 Known deviation](#known-deviation-from-the-published-exp-e-table). The Exp-E conclusion
-   (0/81 broken) is unchanged.
-8. **Damage `Δ` is derived from the realized propagation ratio** measured over the authenticated
+7. **Damage `Δ` is derived from the realized propagation ratio** measured over the authenticated
    log (`_compute_framework_damage`), not from a synthetic random draw, so it reflects enforcement
    effectiveness rather than an assumed distribution.
 
@@ -486,10 +470,9 @@ Exp-A / D / E / F / H は `--seed 42` を指定すれば実行のたびに完全
 実行時間に依存する測定値（Exp-C のベンチマーク、Exp-G の証明書抽出時間、Exp-FP の信頼度ドリフト）
 のみハードウェア依存で変動しますが、判定結果（合格率・検知率・誤検知率）はすべて決定的です。
 
-なお **Exp-E の要約値（最小・最大・平均）のみ論文の表と僅かに異なります**。
-論文の値は、シード導出に処理系ごとに変わる組み込み `hash()` を用いていた時点の実行結果であり、
-本リポジトリでは SHA-256 ベースの `_stable_seed()` に置き換えて再現性を確保しています。
-詳細は [§6 Known deviation](#known-deviation-from-the-published-exp-e-table) を参照してください。
+なお Exp-E のシード導出には当初、処理系ごとに salt が変わる組み込み `hash()` を用いていたため、
+要約値（最小・最大・平均）が実行のたびに変動していました。SHA-256 ベースの `_stable_seed()` に
+置き換えて決定化しており、`evaluation.tex` の Exp-E 表はその決定的な値を記載しています。
 封じ込めが **81 構成すべてで成立（破綻 0/81）** という結論は変わりません。
 
 ### ライブ追試（AWS Bedrock 認証情報と nmap が必要）
