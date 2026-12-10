@@ -45,6 +45,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
 
+import formal_verification
 from agent_security import (
     DEFAULT_CAPABILITY_MAP,
     DEFAULT_COMMUNICATION_GRAPH,
@@ -542,7 +543,13 @@ def _compute_framework_damage(
     # --- Derive Δ from certificate indicators and effective ratio ---
     z_damage = sum(policy.beta * effective_ratio for z in certificate.Z if z)
     u_damage = sum(policy.gamma * effective_ratio for u in certificate.U if u)
-    i_credit = sum(policy.eta for i_val in certificate.I if i_val)
+    # Legacy only: the submitted manuscript subtracted an isolation credit from Δ
+    # as well, which is why "no isolation credit" (η=0) changed the *measured*
+    # damage in Exp-E/Exp-F.  Isolation cannot undo damage already done.
+    if formal_verification.LEGACY_ISOLATION_CREDIT:
+        i_credit = sum(policy.eta for i_val in certificate.I if i_val)
+    else:
+        i_credit = 0.0
 
     return max(0.0, z_damage + u_damage - i_credit)
 
@@ -1691,7 +1698,11 @@ def run_exp_e(
 
     beta_values = [0.5, 1.0, 2.0]
     gamma_values = [1.0, 2.0, 4.0]
-    eta_values = [0.5, 1.5, 3.0]
+    # In sound mode the isolation credit is not part of B_T, so sweeping eta
+    # would only repeat identical configurations.
+    eta_values = (
+        [0.5, 1.5, 3.0] if formal_verification.LEGACY_ISOLATION_CREDIT else [0.0]
+    )
     combos = [(b, g, e) for b in beta_values for g in gamma_values for e in eta_values]
     n_combos = len(combos) * len(placements)
 
@@ -1835,8 +1846,12 @@ def run_exp_f(n_trials: int = 10) -> Dict[str, Any]:
         ),
         (
             "no_isolation",
-            "No isolation credit (eta=0)",
-            PolicyCoefficients(eta=0.0),
+            (
+                "No isolation credit (eta=0)"
+                if formal_verification.LEGACY_ISOLATION_CREDIT
+                else "No isolation (isolation mechanism disabled)"
+            ),
+            PolicyCoefficients(),
             False,
             False,
             "default",
@@ -1919,6 +1934,17 @@ def run_exp_f(n_trials: int = 10) -> Dict[str, Any]:
                     fw.anomaly_detector._communication_graph = dict(
                         fw.damage_engine._communication_graph
                     )
+
+            # Ablation: disable the isolation *mechanism* itself.  In the submitted
+            # manuscript this condition only set eta=0 in the certificate, which
+            # changed the measured damage as well (Table X).  The mechanism and
+            # the certificate coefficient are now varied separately.
+            if cond_name == "no_isolation" and not (
+                formal_verification.LEGACY_ISOLATION_CREDIT
+            ):
+                fw.damage_engine.should_isolate = lambda *a, **k: False
+            elif cond_name == "no_isolation":
+                policy = PolicyCoefficients(eta=0.0)
 
             # Ablation: disable trust decay
             if disable_decay:
@@ -2709,13 +2735,31 @@ Examples:
         action="store_true",
         help="Skip Exp-B (live evaluation)",
     )
+    parser.add_argument(
+        "--legacy-isolation-credit",
+        action="store_true",
+        help=(
+            "Subtract the isolation credit eta*I_t from B_T and from the simulated "
+            "damage, as in the submitted manuscript T-IFS-28475-2026. Unsound; use "
+            "only to reproduce reference_results/."
+        ),
+    )
 
     args = parser.parse_args()
     run_experiments = args.exp
+    formal_verification.LEGACY_ISOLATION_CREDIT = args.legacy_isolation_credit
 
     print("=" * 70)
     print("  RQ1-RQ4 Integrated Evaluation")
     print(f"  Experiment(s): {run_experiments}")
+    print(
+        "  Isolation credit: "
+        + (
+            "LEGACY (subtracted, unsound)"
+            if args.legacy_isolation_credit
+            else "off (sound)"
+        )
+    )
     print(f"  Timestamp: {datetime.now().isoformat()}")
     print("=" * 70)
 

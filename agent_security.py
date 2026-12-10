@@ -618,6 +618,28 @@ class BehaviorLogger:
 
             return True, len(self._entries)
 
+    def checkpoint(self, sid: str = "default") -> Dict[str, object]:
+        """Issue an authenticated checkpoint (sid, count, head) for the log.
+
+        The HMAC chain alone cannot detect truncation of the tail or the
+        replacement of the whole log by an older, honestly signed prefix.
+        A checkpoint signed by the TCB commits to the number of entries and
+        to the HMAC of the last entry; a verifier holding the key rejects any
+        log that does not end exactly at the checkpointed head.
+        """
+        with self._lock:
+            count = len(self._entries)
+            head = self._entries[-1].hmac_signature if self._entries else ""
+            body = json.dumps(
+                {"sid": sid, "count": count, "head": head}, sort_keys=True
+            )
+            return {
+                "sid": sid,
+                "count": count,
+                "head": head,
+                "tag": self._compute_hmac("checkpoint|" + body),
+            }
+
     def get_entries_for_agent(self, agent_id: str) -> List[BehaviorLogEntry]:
         """Get the behavior log for a specific agent"""
         with self._lock:

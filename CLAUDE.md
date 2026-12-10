@@ -328,6 +328,52 @@ docker-compose up
 
 ---
 
+# 改訂（2026-12、T-IFS-28475-2026 不採録後）
+
+査読（Limited Novelty）と再分析に基づき、研究の中心を「未知の侵害集合に対する検証可能な定量的被害上界」に移した。
+
+- **旧 Theorem 3 / 式(13) の誤り**: 隔離クレジット `η_t·I_t` の減算は不健全（Assumption 2 は防止被害の上界でしかない）。`extract_certificate` の既定は減算なし。論文投稿版の再現は `evaluate_rq.py --legacy-isolation-credit`
+- **旧 Algorithm 1 は真の侵害集合 C を入力に取る**（oracle-assisted）。新 Algorithm 1' は `(L, sid, Π, f)` のみ: `quantitative_containment.extract_unknown_corruption_certificate`
+- **旧評価の Δ は β, γ, η から計算されていた**（循環）。`evaluate_qc.py` は環境上の破損セル数 `Δ_act` を独立に測定
+- **Lemma 1 の補強**: HMAC チェーンだけでは末尾切り捨て・ロールバックを検出できない → 認証チェックポイント `BehaviorLogger.checkpoint()` / `verify_checkpoint()`
+
+## 新しい定義
+
+```
+A_t(i)  : 位置 t までに i へ影響し得たエージェント集合（受理メッセージの時間順到達可能性）
+R_j     : j から到達可能な実行アクション集合、w(v) = Π(τ_v)（1回の実行で変更し得る資源単位数）
+B(C)    = Σ_{v∈∪_{j∈C} R_j} w(v)              （oracle、参照用）
+B_f(L)  = max_{|C|≤f} B(C)                     （重み付き最大被覆、9エージェントは全探索）
+UB(μ,y) = fμ + Σ_s max(0, W_s−y_s) + Σ_j max(0, Σ_{s∋j} y_s − μ) ≥ B_f   （任意の μ,y≥0）
+Cert_f  = (sid, H(L), H(G), H(Π), f, B_f^cert, π=(μ,y))  — 監査者は C もソルバーも不要
+Allow*  = Allow ∧ B_f^+(L_t, a) ≤ D_max          （DamageBudgetGuard、確認と更新は原子的）
+```
+
+隔離は減算しない。隔離されたエージェントはそれ以降アクション・メッセージを生まないため、その署名を持つイベントが増えなくなる。
+
 # 改良履歴
 
 改良履歴（第1回〜第12回）およびコードレビュー改善点は [CHANGELOG.md](CHANGELOG.md) に移動。
+
+## MultiAgentDojo での評価（2026-12-09）
+
+- `madojo_bridge.py`（標準ライブラリのみ）：MultiAgentDojo（arXiv:2610.05640、github.com/james-pete/multiagentdojo）の flattened messages を来歴トレースに変換し、4 つのモデル（static=B3 / agent / instance / value=multi-CaMeL のチャネル分離）で B_f を計算する。環境資源（inbox など）は疑似エージェントとして扱う。`to_typed_log` で既存の証明書コードに渡せる
+- `evaluate_madojo.py`：LLM の代わりに台本で動く puppet で実パイプライン・実環境を駆動し、Δ_act を「攻撃によって変わったレコード数」として測る。実行には agentdojo（multiagentdojo を `pip install -e ".[camel]"`）が必要。`--check-weights` で重み表 w(τ) を検証する
+- 結果（`reports/evaluate_madojo_20261209_175328.json` 単一タスク 12,960 実行、`..._175802.json` 5 タスクのセッション 4,988 実行）
+  - 違反 0。自分の行動だけを数える旧 Theorem 2 は 22% / 44% で違反
+  - value モードの oracle は plain プロトコルで 15 回違反し、multi-CaMeL では 0 回（チャネル方針が必要であることを示す）
+  - タイトさ：agent / instance / static はすべて B1 と一致（結果がオーケストレータを経由して後続へ流れるため）。value モードで平均 −9.1%（banking −19%、workspace −14%）。最悪の場合は「どのエージェントでも」から「最大のドメイン」へ移る
+
+## 上界の構造（理論項目 B5、2026-12-10）
+
+- `structured_bounds.py`：κ（臨界数）、ν（互いに素なシグネチャの数）、領域分解（knapsack）、委任木での厳密 DP（`tree_curve`）、凹包、貪欲法による下界
+- `evaluate_structures.py`：S1 正しさ、S2 規模、S3 9 エージェント系と MultiAgentDojo での κ。結果は `reports/evaluate_structures_20261210_081930.json`
+- 論文：Proposition 2（根支配・領域分解）、Lemma 5、Theorem 6（木 DP）、Theorem 7（LP 値＝凹包、パイプラインでは厳密）
+- 9 エージェント系：MA が侵害され得る場合 κ=1、MA を信頼すると κ=5（3〜4 領域）
+
+## 論文2：MCTBS の定式化（2026-12-10）
+
+- `trust_selection.py`：強制集合、違反集合オラクル、local-ratio による f 近似、厳密解法（遅延制約生成と分枝限定法）、静的インスタンス、頂点被覆からの帰着インスタンス
+- `evaluate_mctbs.py`：M1 は 9 エージェント系、M2 は MultiAgentDojo の trust floor。定式化の文書は `../paper/paper2_MCTBS/`
+- `star_design.py`：スター型の MCTBS。独立なスターは Top-f Knapsack に帰着でき、DP、f を固定した列挙、単位費用での貪欲法で解く。頂点被覆からの帰着インスタンスも含む
+- `endorse_design.py`：endorse 辺と上限配分（EC-f）。out-forest では DP と Kundu–Misra の貪欲法、in-forest では O(nh) の DP、f≥2 では閾値を使った DP を使う。DAG については頂点被覆からの帰着を含む（formulation.tex 第 8 節）

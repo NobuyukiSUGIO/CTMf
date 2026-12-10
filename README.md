@@ -165,8 +165,15 @@ No secret is stored in this repository; `.env` is git-ignored.
 ### 5.1 One-command full reproduction
 
 ```bash
-python3 evaluate_rq.py --exp all --skip-live --trials 100 --seed 42
+python3 evaluate_rq.py --exp all --skip-live --trials 100 --seed 42 --legacy-isolation-credit
 ```
+
+> **Since the 2026-12 revision** the isolation credit `η·I_t` is no longer subtracted from `B_T`
+> or from the simulated damage, because that subtraction is unsound (see [§11](#11-revision-2026-12-unknown-corruption-containment)).
+> `--legacy-isolation-credit` restores it and is needed to reproduce the numbers of the submitted
+> manuscript and `reference_results/`. Without the flag, Exp-E sweeps 27 instead of 81 settings
+> (η is no longer part of `B_T`) and the Exp-F condition `no_isolation` disables the isolation
+> mechanism itself instead of setting η = 0.
 
 This runs Exp-A, C, D, E, F, FP, G and H exactly as reported in the paper and writes a JSON report
 to `./reports/evaluate_rq_<timestamp>.json`. It completes in **about 25 seconds** on a modern laptop
@@ -396,9 +403,41 @@ The results in `reference_results/` and the reproduction steps above were verifi
 5. **Generated artifacts are git-ignored** (`logs/`, `reports/`, `audit_logs/`, `data/`). A fresh
    clone starts empty and regenerates them; `reference_results/` is the committed baseline.
 6. **The system under evaluation is the 9-agent configuration documented in [§2](#the-9-agents).**
-7. **Damage `Δ` is derived from the realized propagation ratio** measured over the authenticated
-   log (`_compute_framework_damage`), not from a synthetic random draw, so it reflects enforcement
-   effectiveness rather than an assumed distribution.
+7. **In `evaluate_rq.py`, damage `Δ` is derived from the realized propagation ratio *and the
+   certificate coefficients β, γ*** (`_compute_framework_damage`), so `Δ ≤ B_T` holds by
+   construction there. Use `evaluate_qc.py` (§11) for a damage measurement that is independent of
+   the bound.
+
+---
+
+## 11. Revision (2026-12): unknown-corruption containment
+
+The preliminary review of T-IFS-28475-2026 (Reject, limited novelty) and our own re-analysis found
+that the certificate of the submitted manuscript (Algorithm 1) **needs the true adversary set `C`
+as input**, **subtracts an isolation credit** that only has an upper bound (unsound: damage 10,
+real mitigation 1, `η = 5` gives `Δ = 9 > B_T = 5`), and that the evaluated damage `Δ` was
+**computed from the same coefficients** as `B_T`. The revision adds:
+
+| File | What |
+| --- | --- |
+| `quantitative_containment.py` | Event-level provenance graph from the authenticated log; unknown-corruption bound `B_f(L) = max_{|C|≤f} Σ_{v ∈ ∪_{j∈C} R_j} w(v)` (weighted max coverage, exact by enumeration); LP-dual certificate `Cert_f = (sid, H(L), H(G), H(Π), f, B_f, π)` that an auditor checks **without `C` and without an optimiser** (exact rational arithmetic); runtime guard `Allow* = Allow ∧ B_f⁺ ≤ D_max`. Standard library only. |
+| `evaluate_qc.py` | Exp-1…9 of the revision plan. Damage `Δ_act` is measured on a simulated environment (corrupted resource cells vs. the reference run `y*`), independently of the bound. Baselines B1 total, B2 additive, B3 static allowlist reach, B4 oracle (true `C`), and the manuscript's Theorem 2 (own actions only). |
+| `BehaviorLogger.checkpoint()` / `verify_checkpoint()` | Authenticated `(sid, count, head)` checkpoint. The HMAC chain alone does not detect tail truncation or rollback to an older log. |
+
+The damage weights `w(τ)` (`DEFAULT_DAMAGE_WEIGHTS`) are the maximum number of resource units one
+execution of `τ` may modify under `Π`; the set of corruptible agents is also part of `Π` and of
+`H(Π)`. Two variants are evaluated: all agents corruptible, and MA trusted (hardened orchestrator).
+With MA corruptible, `B_f` equals the total action weight in this topology, because MA is the
+root of every workflow.
+
+```bash
+python3 evaluate_qc.py --exp all --trials 30 --seed 42      # Exp-1…9
+python3 evaluate_qc.py --exp 6 --quick                      # scalability, small grid
+```
+
+Assumptions the bound relies on (the experiments include violations of them): the log records
+every influence channel (Exp-9 injects unlogged channels), and `w(τ)` bounds the damage of one
+execution (enforced by the TCB's argument validation in the simulator).
 
 ---
 

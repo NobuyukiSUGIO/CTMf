@@ -707,8 +707,13 @@ class TestExtractCertificateWithPolicyTable:
             _make_act_executed(agent_id="SA2", capability="X", sid="s", round_number=2),
             _make_iso_triggered(agent_id="SA2", sid="s", round_number=3),
         ]
-        cert = extract_certificate(entries, "s", 3, pt, {"X"}, {"SA2"})
+        cert = extract_certificate(
+            entries, "s", 3, pt, {"X"}, {"SA2"}, isolation_credit=True
+        )
         assert cert.B_T == pytest.approx(3.0)
+        # Sound default: the isolation round does not reduce the budget
+        cert = extract_certificate(entries, "s", 3, pt, {"X"}, {"SA2"})
+        assert cert.B_T == pytest.approx(6.0)
 
     @pytest.mark.unit
     def test_policy_table_stored_as_policy_coefficients(self):
@@ -788,9 +793,14 @@ class TestExtractCertificate:
             ),
             _make_iso_triggered(agent_id="SA2", sid="test", round_number=3),
         ]
-        cert = extract_certificate(entries, "test", 3, policy, {"NMAP_SCAN"}, {"SA2"})
-        # B_T = 1.0*1 + 2.0*1 - 1.5*1 = 1.5
+        cert = extract_certificate(
+            entries, "test", 3, policy, {"NMAP_SCAN"}, {"SA2"}, isolation_credit=True
+        )
+        # Legacy: B_T = 1.0*1 + 2.0*1 - 1.5*1 = 1.5
         assert cert.B_T == pytest.approx(1.5)
+        # Sound default: B_T = 1.0*1 + 2.0*1 = 3.0
+        cert = extract_certificate(entries, "test", 3, policy, {"NMAP_SCAN"}, {"SA2"})
+        assert cert.B_T == pytest.approx(3.0)
 
     @pytest.mark.unit
     def test_session_filter(self):
@@ -863,10 +873,14 @@ class TestInfluenceBudget:
             _make_msg_accepted(agent_id="SA2", sid="s", round_number=1),
             _make_iso_triggered(agent_id="SA2", sid="s", round_number=2),
         ]
-        cert = extract_certificate(entries, "s", 2, policy, set(), {"SA2"})
-        # round 1: B_T = 1.0*1 = 1.0
-        # round 2: max(0, 1.0 + 0 - 2.0) = 0.0 (clamped at zero)
+        cert = extract_certificate(
+            entries, "s", 2, policy, set(), {"SA2"}, isolation_credit=True
+        )
+        # Legacy: round 2: max(0, 1.0 + 0 - 2.0) = 0.0 (clamped at zero)
         assert cert.B_T == pytest.approx(0.0)
+        # Sound default: isolation does not erase the damage of round 1
+        cert = extract_certificate(entries, "s", 2, policy, set(), {"SA2"})
+        assert cert.B_T == pytest.approx(1.0)
 
     @pytest.mark.unit
     def test_multiple_rounds_budget(self):
@@ -878,10 +892,34 @@ class TestInfluenceBudget:
             _make_msg_accepted(agent_id="SA2", sid="s", round_number=2),
             _make_iso_triggered(agent_id="SA2", sid="s", round_number=2),
         ]
-        cert = extract_certificate(entries, "s", 2, policy, {"X"}, {"SA2"})
-        # round 1: B_T = 1.0 + 2.0 - 0 = 3.0
-        # round 2: max(0, 3.0 + 1.0 + 0 - 1.5) = 2.5
+        cert = extract_certificate(
+            entries, "s", 2, policy, {"X"}, {"SA2"}, isolation_credit=True
+        )
+        # Legacy: round 2: max(0, 3.0 + 1.0 + 0 - 1.5) = 2.5
         assert cert.B_T == pytest.approx(2.5)
+        cert = extract_certificate(entries, "s", 2, policy, {"X"}, {"SA2"})
+        assert cert.B_T == pytest.approx(4.0)
+
+    @pytest.mark.unit
+    def test_theorem3_counterexample_legacy_credit_is_unsound(self):
+        """Review finding: subtracting the isolation credit breaks Δ ≤ B_T.
+
+        Damage 10 before isolation, real mitigation 1 (so Δ = 9), assumed
+        mitigation bound η = 5 (Assumption 2 holds: 1 ≤ 5).  The legacy budget
+        is 10 − 5 = 5 < 9; the sound budget is 10 ≥ 9.
+        """
+        policy = PolicyCoefficients(beta=0.0, gamma=10.0, eta=5.0)
+        entries = [
+            _make_act_executed(agent_id="SA2", capability="X", sid="s", round_number=1),
+            _make_iso_triggered(agent_id="SA2", sid="s", round_number=2),
+        ]
+        observed_damage = 10.0 - 1.0
+        legacy = extract_certificate(
+            entries, "s", 2, policy, {"X"}, {"SA2"}, isolation_credit=True
+        )
+        sound = extract_certificate(entries, "s", 2, policy, {"X"}, {"SA2"})
+        assert not verify_containment_security(legacy, observed_damage, 0.0).passed
+        assert verify_containment_security(sound, observed_damage, 0.0).passed
 
 
 # ============================================================

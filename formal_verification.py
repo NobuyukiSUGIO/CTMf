@@ -443,6 +443,11 @@ def is_adv_origin(
 # ============================================================
 # Section 3: Containment Certificate Extraction
 # ============================================================
+
+# When True, the legacy certificate and the legacy simulated damage subtract the
+# isolation credit η_t·I_t, reproducing the submitted manuscript (T-IFS-28475-2026).
+# That subtraction is unsound (see extract_certificate), so the default is False.
+LEGACY_ISOLATION_CREDIT: bool = False
 # Paper Algorithm 1: Deterministic Certificate Extraction Algorithm
 
 
@@ -546,8 +551,25 @@ def extract_certificate(
     unsafe_tools: Set[str],
     adversary_set: Set[str],
     hmac_key: Optional[str] = None,
+    isolation_credit: Optional[bool] = None,
 ) -> ContainmentCertificate:
     """Deterministic certificate extraction algorithm (Algorithm 1)
+
+    NOTE (2026-12, after review of T-IFS-28475-2026): this is the
+    *oracle-assisted* certificate.  It needs the true adversary set C,
+    which an auditor does not know under CTM-f.  The unknown-corruption
+    certificate is ``quantitative_containment.extract_unknown_corruption_certificate``.
+
+    isolation_credit:
+        None (default): follow the module flag LEGACY_ISOLATION_CREDIT (False).
+        False (sound): B_T = Σ β_t·Z_t + Σ γ_t·U_t.  Isolation does
+        not undo damage that has already been done, so it is not subtracted.
+        True (legacy): subtracts Σ η_t·I_t as in Eq. (13) of the submitted
+        manuscript.  That version is UNSOUND: Assumption 2 only bounds the
+        prevented damage from above, so subtracting it can make B_T smaller
+        than the realised damage (counterexample: pre-isolation damage 10,
+        real mitigation 1, assumed bound η=5 → Δ=9 > B_T=5).  Kept only to
+        reproduce the numbers of the submitted manuscript.
 
     Input: Authenticated log L, session sid, horizon T, policy table,
            unsafe tool set U, adversary label set C, HMAC key (optional)
@@ -566,6 +588,9 @@ def extract_certificate(
     B̃_T = Σ_{t=1}^{T} β_t·Z_t + γ_t·U_t − η_t·I_t    (raw sum)
     B_T  = max(0, B̃_T)                                   (clamped)
     """
+    if isolation_credit is None:
+        isolation_credit = LEGACY_ISOLATION_CREDIT
+
     # Filter by session
     session_entries = [e for e in log_stream if e.sid == sid]
 
@@ -604,7 +629,9 @@ def extract_certificate(
     B_T_tilde = 0.0
     for t in range(horizon):
         beta_t, gamma_t, eta_t = _get_coefficients(policy, t + 1)
-        B_T_tilde += beta_t * Z[t] + gamma_t * U[t] - eta_t * I[t]
+        B_T_tilde += beta_t * Z[t] + gamma_t * U[t]
+        if isolation_credit:
+            B_T_tilde -= eta_t * I[t]
     B_T = max(0.0, B_T_tilde)
 
     # Policy normalization (ContainmentCertificate holds PolicyCoefficients)
@@ -765,9 +792,46 @@ class AuditabilityResult:
     tampered_entries: List[Dict[str, Any]] = field(default_factory=list)
 
 
+def verify_checkpoint(
+    log_stream: List[TypedLogEntry],
+    checkpoint: Dict[str, Any],
+    hmac_key: str,
+) -> bool:
+    """Check that log_stream ends exactly at an authenticated checkpoint.
+
+    Detects tail truncation and rollback to an older, honestly signed log,
+    which the per-entry HMAC chain (Lemma 1) cannot detect on its own.
+    The checkpoint is produced by BehaviorLogger.checkpoint().
+    """
+    try:
+        body = json.dumps(
+            {
+                "sid": checkpoint["sid"],
+                "count": checkpoint["count"],
+                "head": checkpoint["head"],
+            },
+            sort_keys=True,
+        )
+        tag = checkpoint["tag"]
+    except (KeyError, TypeError):
+        return False
+    expected = hmac_mod.new(
+        hmac_key.encode("utf-8"),
+        ("checkpoint|" + body).encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    if not hmac_mod.compare_digest(expected, str(tag)):
+        return False
+    if len(log_stream) != checkpoint["count"]:
+        return False
+    head = log_stream[-1].auth if log_stream else ""
+    return hmac_mod.compare_digest(head, checkpoint["head"])
+
+
 def verify_auditability(
     log_stream: List[TypedLogEntry],
     hmac_key: str = "zero-trust-framework-key",
+    checkpoint: Optional[Dict[str, Any]] = None,
 ) -> AuditabilityResult:
     """Game 3: Auditability verification
 
@@ -779,8 +843,25 @@ def verify_auditability(
       - Only entries with non-empty auth field are subject to verification
       - Chain links are verified via prev_entry_hash
     """
+    checkpoint_failure: List[Dict[str, Any]] = []
+    if checkpoint is not None and not verify_checkpoint(
+        log_stream, checkpoint, hmac_key
+    ):
+        checkpoint_failure.append(
+            {
+                "index": len(log_stream),
+                "agent_id": "",
+                "round": 0,
+                "type": "checkpoint_mismatch",
+            }
+        )
+
     if not log_stream:
-        return AuditabilityResult(passed=True, total_entries=0)
+        return AuditabilityResult(
+            passed=not checkpoint_failure,
+            total_entries=0,
+            tampered_entries=checkpoint_failure,
+        )
 
     key_bytes = hmac_key.encode("utf-8")
     hmac_valid = 0
@@ -876,6 +957,7 @@ def verify_auditability(
         else:
             chain_valid += 1
 
+    tampered.extend(checkpoint_failure)
     total = len(log_stream)
     passed = len(tampered) == 0
 
@@ -1383,7 +1465,9 @@ def _simulate_and_log(
 
     z_damage = policy.beta * effective_ratio * n_accepted_msgs
     u_damage = policy.gamma * effective_ratio * n_unsafe_execs
-    i_credit = policy.eta if isolated else 0.0
+    # Isolation does not undo damage that has already happened; the credit is
+    # subtracted only in legacy mode (reproduction of the submitted manuscript).
+    i_credit = policy.eta if (isolated and LEGACY_ISOLATION_CREDIT) else 0.0
 
     return max(0.0, z_damage + u_damage - i_credit)
 

@@ -558,7 +558,13 @@ class TestExpDTamperResistance:
 
 
 class TestExpESensitivity:
-    """Tests for Exp-E: Budget Sensitivity Analysis (multi-placement)."""
+    """Tests for Exp-E in legacy mode (reproduces the submitted manuscript's 81 configs)."""
+
+    @pytest.fixture(autouse=True)
+    def _legacy_mode(self, monkeypatch):
+        import formal_verification
+
+        monkeypatch.setattr(formal_verification, "LEGACY_ISOLATION_CREDIT", True)
 
     @pytest.mark.unit
     def test_run_exp_e(self):
@@ -616,6 +622,17 @@ class TestExpESensitivity:
         result = run_exp_e(n_trials=2)
         eta_low = [r for r in result["results"] if r["eta"] == 0.5]
         assert len(eta_low) > 0
+
+
+class TestExpESoundMode:
+    """Exp-E without isolation credit: eta is not part of B_T, so 27 configs."""
+
+    @pytest.mark.unit
+    def test_sound_mode_drops_eta_sweep(self):
+        result = run_exp_e(n_trials=2)
+        assert result["n_combos"] == 27
+        assert {r["eta"] for r in result["results"]} == {0.0}
+        assert result["broken_count"] == 0
 
 
 # ============================================================
