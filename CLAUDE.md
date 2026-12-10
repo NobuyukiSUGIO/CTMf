@@ -377,3 +377,8 @@ Allow*  = Allow ∧ B_f^+(L_t, a) ≤ D_max          （DamageBudgetGuard、確�
 - `evaluate_mctbs.py`：M1 は 9 エージェント系、M2 は MultiAgentDojo の trust floor。定式化の文書は `../paper/paper2_MCTBS/`
 - `star_design.py`：スター型の MCTBS。独立なスターは Top-f Knapsack に帰着でき、DP、f を固定した列挙、単位費用での貪欲法で解く。頂点被覆からの帰着インスタンスも含む
 - `endorse_design.py`：endorse 辺と上限配分（EC-f）。out-forest では DP と Kundu–Misra の貪欲法、in-forest では O(nh) の DP、f≥2 では閾値を使った DP を使う。DAG については頂点被覆からの帰着を含む（formulation.tex 第 8 節）
+
+## 結果の保存（2026-12-10）
+
+- `reports/` は .gitignore の対象なので、論文の数値の出典となる JSON は `results/revision-2026-12/*.json.gz` に保存する。各ファイルの実行コマンド、SHA-256、再現確認の結果は同じフォルダの README.md に書いてある
+- `trust_selection.py` の同点処理を名前順にして、実行結果がハッシュシードに左右されないようにした。MCTBS の正式な結果は `evaluate_mctbs_20261210_151117.json`

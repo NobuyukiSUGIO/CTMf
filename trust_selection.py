@@ -79,7 +79,7 @@ def find_violator(workload: Sequence[Groups], trusted: Iterable[str], f: int, D:
     for g in workload:
         val, arg = oracle(g, q, f)
         if val > D:
-            c = list(arg)
+            c = sorted(arg)  # deterministic shrink order
             changed = True
             while changed:  # shrink to a minimal violator
                 changed = False
@@ -112,7 +112,7 @@ def local_ratio(workload: Sequence[Groups], costs: Mapping[str, float], f: int, 
             if res[a] <= 1e-12:
                 q.add(a)
     # reverse-delete: drop agents not needed for feasibility (keeps ratio f)
-    for a in sorted(q, key=lambda x: -float(costs.get(x, 1.0))):
+    for a in sorted(q, key=lambda x: (-float(costs.get(x, 1.0)), x)):  # ties by name
         if find_violator(workload, q - {a}, f, D, oracle) is None:
             q.discard(a)
     return q
@@ -131,7 +131,7 @@ def _min_hitting_set(sets: List[FrozenSet[str]], costs: Mapping[str, float],
             best[0], best[1] = cost, set(chosen)
             return
         s = min(open_sets, key=len)
-        for a in sorted(s, key=lambda x: costs.get(x, 1.0)):
+        for a in sorted(s, key=lambda x: (costs.get(x, 1.0), x)):
             ca = float(costs.get(a, 1.0))
             if ca == INF:
                 continue
