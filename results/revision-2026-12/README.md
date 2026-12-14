@@ -9,12 +9,15 @@ The numbers reported in the revised Paper 1 (`paper/20261208`) and the Paper 2 n
 | `evaluate_madojo_20261209_175802.json.gz` | `python evaluate_madojo.py --sessions 100 --session-len 5 --no-single` (4,988 executions) | Paper 1: MultiAgentDojo five-task sessions | `8b92ef2a321a9e0d4f03dce390c6be35a22f09b976837b17e738a69fbd798c16` |
 | `evaluate_structures_20261210_081930.json.gz` | `python evaluate_structures.py` (seed 42) | Paper 1: Section on κ and tractable structures (S1–S3) | `9b6a489c3ecc4a57944a3526c33510aa7d6eb76c62497ab1640a193bcbac36c1` |
 | `evaluate_mctbs_20261210_151117.json.gz` | `python evaluate_mctbs.py --runs 400 --sessions 50` | Paper 2: M1 (nine-agent), M2 (MultiAgentDojo trust floor), M3 (stars) | `8edbd71e48472f30137f1ebee77d11e89b51c68a367274dfbd3071a89e2160e3` |
+| `llm_local_sessions.jsonl.gz` | `python evaluate_madojo_llm.py --models gpt-oss-20b,gemma4-26b-a4b,qwen3.6-27b --reps 3 --workers 2 --out reports/llm_local_sessions.jsonl` (one model at a time; 1,080 sessions, 2 of them errors) | Paper 1: Section on local language models, Table `tab:localllm` | `330a266c6863adfa61c7ff5e7b5c42cd7733d7ad8f1b4bf71afcca115c613a43` |
+| `llm_local_summary.json.gz` | `python evaluate_madojo_llm.py --summarise reports/llm_local_sessions.jsonl` | Paper 1: aggregates for Table `tab:localllm` (the summary excludes the two error sessions) | `d71b05b9ae531b661b7a37c801f7851a821308fdcf16d593052bd506b7ae1b3f` |
 
 ## Environment
 
 - Python 3.12.3.
 - `evaluate_madojo.py`, and the M2 and M3 parts of `evaluate_mctbs.py`, need `agentdojo` from MultiAgentDojo (github.com/james-pete/multiagentdojo, commit `e71647382155dc6949d6ccf9a9d7ec7cf429b856`, installed with `pip install -e ".[camel]"`; it reports agentdojo 0.1.35). Without it, M2 is recorded as skipped.
-- No LLM is called. MultiAgentDojo is driven by scripted puppets.
+- `evaluate_qc.py`, `evaluate_structures.py`, `evaluate_mctbs.py` and `evaluate_madojo.py` call no LLM. MultiAgentDojo is driven by scripted puppets there.
+- `evaluate_madojo_llm.py` calls local models through Ollama 0.40.21 on one NVIDIA RTX 3090 Ti (models `gpt-oss:20b`, `gemma4:26b-a4b`, `qwen3.6:27b`; temperature 0, seed 0). Install `openai` in the same environment as MultiAgentDojo.
 
 ## Reproduction check (2026-12-10)
 
@@ -23,3 +26,9 @@ Every file was regenerated from the committed code, and the results were compare
 - `evaluate_qc`, `evaluate_structures` and `evaluate_madojo` (sessions) reproduce exactly.
 - `evaluate_madojo` (single tasks) reproduces all 12,960 runs exactly. All summary values present in the archived file are equal. The current code writes the summary under `single/...` keys, adds a `session_len` field to each run, and adds two reduction ratios (`red_value_vs_instance`, `red_instance_vs_agent`). The archived file, produced before those were added, lacks them.
 - `evaluate_mctbs`: the first run (`..._085656`, M1/M2 only, and `..._091117`, M3 only) depended on Python's string-hash seed through tie-breaking. Its costs were unaffected, but one local-ratio cost (static, f=3, D=0.75W) was 5 or 6 depending on the seed. The tie-breaking in `trust_selection.py` is now by name, and the archived `..._151117` is deterministic. All costs and M2/M3 values equal those of the first run. Only the choice among equally cheap optimal sets differs, and the papers do not report those sets.
+
+## Local language model runs (2026-12-11 to 2026-12-13)
+
+- The sessions file has 1,080 rows (3 models x 15 task pairs x 2 protocols x 4 conditions x 3 repetitions). Two gpt-oss-20b rows carry an `error` field (the server could not parse a tool call, HTTP 500, twice) and are excluded from all reported values (1,078 valid). Fourteen further gpt-oss rows that failed the same way in the first pass were deleted from the file and re-run; twelve succeeded.
+- **Not bit-reproducible.** Decoding is greedy, but GPU kernels and batching are not deterministic. Across the three repetitions of the same cell, the attack outcome agreed in 68-88% of the attack cells (gpt-oss 68%, Gemma 88%, Qwen 87%). The repetitions are therefore near-replicates, and the paper reports session counts only. A re-run will give different counts; what should reproduce is that no bound is violated.
+- Model weights were not pinned by digest in the run log. The Ollama IDs at run time were `gpt-oss:20b` 17052f91a42e, `gemma4:26b-a4b` 3c97b62cdac9, `qwen3.6:27b` bcbdbd4bcf86.
