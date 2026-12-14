@@ -333,6 +333,7 @@ def _evaluate_run(
         agents=AGENTS,
         hmac_key=run.hmac_key,
         require_checkpoint=True,
+        expected_f=f,
     )
     t_ver = time.perf_counter() - t0
     g = ProvenanceGraph(run.typed_log, run.sid, policy, AGENTS)
@@ -652,7 +653,11 @@ def run_exp_7(n_trials: int, base_seed: int) -> Dict[str, Any]:
             run.typed_log, run.sid, f, POLICY, AGENTS, run.hmac_key, run.checkpoint
         )
         kw = dict(
-            policy=POLICY, agents=AGENTS, hmac_key=run.hmac_key, require_checkpoint=True
+            policy=POLICY,
+            agents=AGENTS,
+            hmac_key=run.hmac_key,
+            require_checkpoint=True,
+            expected_f=f,  # fixed by the auditor, never read from the certificate
         )
         accepted_honest += verify_unknown_corruption_certificate(
             cert, run.typed_log, **kw
@@ -671,7 +676,7 @@ def run_exp_7(n_trials: int, base_seed: int) -> Dict[str, Any]:
         tampered["zero_dual_same_bound"] = (c, run.typed_log, f)
         c = copy.deepcopy(cert)
         c.f = f + 1
-        tampered["raised_f"] = (c, run.typed_log, f + 1)
+        tampered["raised_f"] = (c, run.typed_log, f)
         log2 = copy.deepcopy(run.typed_log)
         for e in log2:
             if e.log_type == LogType.ACT and e.meta.get("status") == "EXECUTED":

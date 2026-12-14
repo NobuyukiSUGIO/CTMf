@@ -754,14 +754,23 @@ def verify_unknown_corruption_certificate(
     agents: Optional[Iterable[str]] = None,
     hmac_key: Optional[str] = None,
     require_checkpoint: bool = False,
+    *,
+    expected_f: int,
 ) -> CertificateCheck:
     """Auditor-side check.  Needs (L, Π, f, π) — never C, never an LP solver.
 
+    `expected_f` is the corruption bound the *auditor* fixes (the game's f).
+    The certificate's own `f` is never trusted: a prover could otherwise
+    submit a valid dual for a smaller f' and obtain a smaller UB.
+
     Rejects when: an entry fails Verify(ℓ); the checkpoint is missing (if
     required) or does not match; H(L), H(G) or H(Π) differ; or the claimed
-    bound is smaller than UB(π) recomputed in exact arithmetic.
+    bound is smaller than UB(π) recomputed in exact arithmetic;
+    or cert.f differs from the auditor's expected_f.
     """
     reasons: List[str] = []
+    if cert.f != expected_f:
+        reasons.append(f"f mismatch: certificate has f={cert.f}, expected {expected_f}")
     session = [e for e in log_stream if e.sid == cert.sid]
     if cert.checkpoint is None:
         if require_checkpoint:
@@ -791,7 +800,7 @@ def verify_unknown_corruption_certificate(
         return CertificateCheck(False, reasons + ["malformed dual witness"])
     if mu < 0 or any(v < 0 for v in y.values()):
         reasons.append("negative dual value")
-    ub = dual_upper_bound(graph.groups(), graph.agents, cert.f, mu, y)
+    ub = dual_upper_bound(graph.groups(), graph.agents, expected_f, mu, y)
     if claimed < ub:
         reasons.append(f"claimed bound {float(claimed)} < UB(π) {float(ub)}")
     return CertificateCheck(not reasons, reasons, float(ub))

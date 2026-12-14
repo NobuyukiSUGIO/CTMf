@@ -205,7 +205,7 @@ class TestCertificate:
         assert cert.bound_float == 9.0
         assert cert.exact_bound == 9
         check = verify_unknown_corruption_certificate(
-            cert, log, hmac_key=KEY, require_checkpoint=True
+            cert, log, hmac_key=KEY, require_checkpoint=True, expected_f=2
         )
         assert check.valid, check.reasons
         assert verify_quantitative_containment(cert, 9)
@@ -218,7 +218,30 @@ class TestCertificate:
             log, "s", 2, hmac_key=KEY, checkpoint=ck
         )
         cert.bound = "8/1"
-        assert not verify_unknown_corruption_certificate(cert, log, hmac_key=KEY).valid
+        assert not verify_unknown_corruption_certificate(
+            cert, log, hmac_key=KEY, expected_f=2
+        ).valid
+
+    @pytest.mark.unit
+    def test_certificate_for_smaller_f_rejected(self):
+        """A valid dual for f'=1 must not pass when the auditor fixes f=2."""
+        log, ck = _pipeline_log()
+        small = extract_unknown_corruption_certificate(
+            log, "s", 1, hmac_key=KEY, checkpoint=ck
+        )
+        assert verify_unknown_corruption_certificate(
+            small, log, hmac_key=KEY, expected_f=1
+        ).valid
+        check = verify_unknown_corruption_certificate(
+            small, log, hmac_key=KEY, expected_f=2
+        )
+        assert not check.valid
+        assert any("f mismatch" in r for r in check.reasons)
+        # relabeling f without recomputing the dual is also caught by UB(f=2)
+        small.f = 2
+        assert not verify_unknown_corruption_certificate(
+            small, log, hmac_key=KEY, expected_f=2
+        ).valid
 
     @pytest.mark.unit
     def test_truncated_log_rejected(self):
@@ -226,7 +249,9 @@ class TestCertificate:
         cert = extract_unknown_corruption_certificate(
             log, "s", 2, hmac_key=KEY, checkpoint=ck
         )
-        check = verify_unknown_corruption_certificate(cert, log[:-2], hmac_key=KEY)
+        check = verify_unknown_corruption_certificate(
+            cert, log[:-2], hmac_key=KEY, expected_f=2
+        )
         assert not check.valid
         assert any("checkpoint" in r for r in check.reasons)
 
@@ -235,7 +260,7 @@ class TestCertificate:
         log, _ = _pipeline_log()
         cert = extract_unknown_corruption_certificate(log, "s", 1)
         assert not verify_unknown_corruption_certificate(
-            cert, log, require_checkpoint=True
+            cert, log, require_checkpoint=True, expected_f=1
         ).valid
 
     @pytest.mark.unit
@@ -245,7 +270,9 @@ class TestCertificate:
             log, "s", 1, hmac_key=KEY, checkpoint=ck
         )
         cheaper = DamageWeightPolicy.from_mapping({"NMAP_SCAN": 0})
-        check = verify_unknown_corruption_certificate(cert, log, cheaper, hmac_key=KEY)
+        check = verify_unknown_corruption_certificate(
+            cert, log, cheaper, hmac_key=KEY, expected_f=1
+        )
         assert not check.valid
 
 

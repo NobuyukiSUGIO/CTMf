@@ -158,7 +158,9 @@ class TestCertificate:
         policy = mb.damage_policy(sorted(ALL))
         cert = extract_unknown_corruption_certificate(log, "s1", 2, policy, agents=sorted(mb.entities(tr)))
         assert cert.bound_float >= mb.bound(tr, "agent", ALL, 2)
-        chk = verify_unknown_corruption_certificate(cert, log, policy, agents=sorted(mb.entities(tr)))
+        chk = verify_unknown_corruption_certificate(
+            cert, log, policy, agents=sorted(mb.entities(tr)), expected_f=2
+        )
         assert chk.valid
 
 
