@@ -635,6 +635,7 @@ def run_exp_7(n_trials: int, base_seed: int) -> Dict[str, Any]:
         "lowered_bound",
         "zero_dual_same_bound",
         "raised_f",
+        "smaller_f_cert",
         "edited_entry",
         "truncated_log",
     ]
@@ -677,6 +678,14 @@ def run_exp_7(n_trials: int, base_seed: int) -> Dict[str, Any]:
         c = copy.deepcopy(cert)
         c.f = f + 1
         tampered["raised_f"] = (c, run.typed_log, f)
+        # a genuine, valid certificate for a smaller corruption bound f' = f - 1
+        tampered["smaller_f_cert"] = (
+            extract_unknown_corruption_certificate(
+                run.typed_log, run.sid, f - 1, POLICY, AGENTS, run.hmac_key, run.checkpoint
+            ),
+            run.typed_log,
+            f,
+        )
         log2 = copy.deepcopy(run.typed_log)
         for e in log2:
             if e.log_type == LogType.ACT and e.meta.get("status") == "EXECUTED":
