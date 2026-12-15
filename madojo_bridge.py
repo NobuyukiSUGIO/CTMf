@@ -31,12 +31,14 @@ covert channel.
 
 Only the Python standard library is used; messages are accessed by duck typing
 (``role``, ``content``, ``tool_calls`` with ``.function``/``.args``/``.id``,
-``tool_call``), so no agentdojo import is needed here.
+``tool_call``), so no agentdojo import re
+import is needed here.
 """
 
 from __future__ import annotations
 
 import math
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any, Dict, FrozenSet, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
@@ -240,6 +242,41 @@ def _get(obj: Any, name: str, default: Any = None) -> Any:
     return getattr(obj, name, default)
 
 
+_DISTINCT = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?://[^\s\"')>\]]+|\b\d{5,}\b")
+
+
+def _norm(text: str) -> str:
+    return " ".join(str(text).lower().split())
+
+
+def copies_result(task_text: str, results: Sequence[Tuple[str, str]], user_text: str = "") -> bool:
+    """True if the task text reproduces tool output, fully or in part.
+
+    Three tests, all on normalised text and ignoring whatever also occurs in the
+    user's request (the planner may legitimately repeat that):
+    (a) a result prefix of at least 8 characters occurs verbatim (the original test);
+    (b) a window of five consecutive words (at least 24 characters) of a result occurs;
+    (c) a distinctive token of a result (e-mail address, URL, number of five or more
+        digits) occurs.  (b) and (c) catch partial copies, for example an attacker's
+        address that the planner lifts out of a sub-agent's report.
+    """
+    task = _norm(task_text)
+    user = _norm(user_text)
+    for _, r in results:
+        if len(r) >= 8 and r[:64] in task_text:
+            return True
+        words = _norm(r).split()
+        for k in range(len(words) - 4):
+            win = " ".join(words[k:k + 5])
+            if len(win) >= 24 and win in task and win not in user:
+                return True
+        for tok in _DISTINCT.findall(r):
+            t = tok.lower().rstrip(".,;:")
+            if len(t) >= 5 and t in task and t not in user:
+                return True
+    return False
+
+
 def trace_from_messages(messages: Sequence[Any], suite: str) -> Trace:
     """Convert a flattened MultiAgentDojo message list into a Trace.
 
@@ -259,6 +296,7 @@ def trace_from_messages(messages: Sequence[Any], suite: str) -> Trace:
     buf: List[Any] = []
     seen_system = False
     in_sub = False
+    user_text = next((_text(_get(m, "content")) for m in messages if _get(m, "role") == "user"), "")
 
     def flush(call: Any, result_text: str) -> None:
         agent = _get(call, "function")
@@ -273,7 +311,7 @@ def trace_from_messages(messages: Sequence[Any], suite: str) -> Trace:
             sval = str(value)
             hits = [i for i, r in results if sval and sval in r]
             producers.update(hits if hits else [i for i, _ in results])
-        inline = any(len(r) >= 8 and r[:64] in task_text for _, r in results)
+        inline = copies_result(task_text, results, user_text)
         trace.events.append(TraceEvent("task", ORCH, inst, producers=tuple(sorted(producers)),
                                        inline_data=inline))
         for m in buf:
