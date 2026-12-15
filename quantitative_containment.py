@@ -48,6 +48,7 @@ from dataclasses import asdict, dataclass, field
 from fractions import Fraction
 from typing import (
     Any,
+    Callable,
     Dict,
     FrozenSet,
     Iterable,
@@ -826,6 +827,14 @@ class DamageBudgetGuard:
     the budget.  The prospective bound is exact when enumeration is cheap and
     the LP-dual upper bound otherwise (both are ≥ the true B_f, so the guard
     stays sound; the LP bound may reject more).
+
+    Ordering with the log.  If ``sink`` is given, the guard hands every
+    decision (accepted message, authorized or rejected action) to it INSIDE
+    the critical section and before its own state changes.  The sink is meant
+    to be the log writer, so the order of log entries is the order in which
+    the guard processed them, and ``replay`` of the log rebuilds exactly the
+    guard's state.  If the sink raises, the decision is not taken and the
+    state is unchanged (fail closed).
     """
 
     def __init__(
@@ -835,6 +844,7 @@ class DamageBudgetGuard:
         policy: DamageWeightPolicy = DamageWeightPolicy(),
         agents: Iterable[str] = (),
         exact_max_candidates: int = 200_000,
+        sink: Optional[Callable[[Dict[str, Any]], None]] = None,
     ):
         self.f = f
         self.d_max = d_max
@@ -843,6 +853,7 @@ class DamageBudgetGuard:
         self._groups: Dict[FrozenSet[str], int] = defaultdict(int)
         self._lock = threading.Lock()
         self._exact_max = exact_max_candidates
+        self._sink = sink
         self.rejections = 0
 
     def _anc_of(self, agent: str) -> Set[str]:
@@ -877,8 +888,14 @@ class DamageBudgetGuard:
         with self._lock:
             b_plus = self._prospective(agent, capability)
             if b_plus > self.d_max:
+                if self._sink is not None:
+                    self._sink({"type": "act", "agent": agent, "capability": capability,
+                                "status": "REJECTED", "bound": b_plus})
                 self.rejections += 1
                 return False, b_plus
+            if self._sink is not None:
+                self._sink({"type": "act", "agent": agent, "capability": capability,
+                            "status": "AUTHORIZED", "bound": b_plus})
             w = self.policy.weight(capability)
             sig = self.policy.project(frozenset(self._anc_of(agent)))
             if w > 0 and sig:
@@ -888,5 +905,39 @@ class DamageBudgetGuard:
     def observe_message(self, sender: str, target: str) -> None:
         """Record an accepted message (influence edge sender → target)."""
         with self._lock:
+            if self._sink is not None:
+                self._sink({"type": "msg", "sender": sender, "target": target})
             if sender != target:
                 self._anc_of(target).update(self._anc_of(sender))
+
+    def groups(self) -> Dict[FrozenSet[str], int]:
+        """Snapshot of the signature groups {s: W_s}."""
+        with self._lock:
+            return {s: w for s, w in self._groups.items() if w}
+
+    @classmethod
+    def replay(
+        cls,
+        entries: Iterable[Mapping[str, Any]],
+        f: int,
+        d_max: float,
+        policy: DamageWeightPolicy = DamageWeightPolicy(),
+        agents: Iterable[str] = (),
+    ) -> "DamageBudgetGuard":
+        """Rebuild a guard from the entries its sink wrote (e.g. after a crash).
+
+        Authorized actions are committed without re-deciding, rejected ones
+        and messages are applied as recorded.
+        """
+        g = cls(f, d_max, policy, agents)
+        for e in entries:
+            if e["type"] == "msg":
+                g.observe_message(e["sender"], e["target"])
+            elif e["type"] == "act" and e["status"] == "AUTHORIZED":
+                w = policy.weight(e["capability"])
+                sig = policy.project(frozenset(g._anc_of(e["agent"])))
+                if w > 0 and sig:
+                    g._groups[sig] += w
+            elif e["type"] == "act":
+                g.rejections += 1
+        return g

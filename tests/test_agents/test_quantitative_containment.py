@@ -293,6 +293,50 @@ class TestCheckpointAuditability:
 
 class TestDamageBudgetGuard:
     @pytest.mark.unit
+    def test_concurrent_guard_and_log_replay_agree(self):
+        import threading
+
+        pol = DamageWeightPolicy.from_mapping({"X": 2, "Y": 1})
+        agents = ["A", "B", "C", "D", "E"]
+        log: list = []
+        guard = DamageBudgetGuard(f=2, d_max=9, policy=pol, agents=agents, sink=log.append)
+
+        def worker(seed):
+            rng = random.Random(seed)
+            for _ in range(150):
+                a = rng.choice(agents)
+                if rng.random() < 0.4:
+                    guard.observe_message(a, rng.choice([x for x in agents if x != a]))
+                else:
+                    guard.try_action(a, rng.choice("XY"))
+
+        ts = [threading.Thread(target=worker, args=(k,)) for k in range(8)]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join()
+        replayed = DamageBudgetGuard.replay(log, 2, 9, pol, agents)
+        assert replayed.groups() == guard.groups()
+        assert replayed.current_bound() == guard.current_bound() <= 9
+        assert replayed.rejections == guard.rejections > 0
+        assert len(log) == 8 * 150
+
+    @pytest.mark.unit
+    def test_failing_log_writer_fails_closed(self):
+        pol = DamageWeightPolicy.from_mapping({"X": 3})
+
+        def broken(_entry):
+            raise IOError("log unavailable")
+
+        guard = DamageBudgetGuard(f=1, d_max=10, policy=pol, agents=["A", "B"], sink=broken)
+        with pytest.raises(IOError):
+            guard.try_action("A", "X")
+        with pytest.raises(IOError):
+            guard.observe_message("A", "B")
+        assert guard.groups() == {}
+        assert guard.current_bound() == 0
+
+    @pytest.mark.unit
     def test_rejects_action_that_would_exceed_budget(self):
         pol = DamageWeightPolicy.from_mapping({"X": 3})
         guard = DamageBudgetGuard(f=1, d_max=5, policy=pol, agents=["A", "B"])
